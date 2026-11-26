@@ -85,7 +85,7 @@ const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSI
 const KIOSK_EMAIL='kiosk@zhaksylyk.kz', KIOSK_PASS='123456789';
 let AUTH_TOKEN='', AUTH_EXP=0;
 
-const CFG_DEFAULT={startHour:9,startMin:0,graceMin:15,matchThreshold:0.52,wifiIP:''};
+const CFG_DEFAULT={startHour:9,startMin:0,graceMin:15,matchThreshold:0.52,wifiIP:'',wifiIPs:[]};
 let STAFF=[], CFG={...CFG_DEFAULT}, DAYS={};
 const MKEY='fg_my_id_v2';
 let MY_ID = (function(){ try{return localStorage.getItem(MKEY)||null;}catch(e){return null;} })();
@@ -120,6 +120,8 @@ async function pullCore(){
   if(!a.length) throw new Error('empty');
   const o=a[0].data||{};
   STAFF=o.staff||[]; DAYS=o.days||{}; CFG=Object.assign({...CFG_DEFAULT},o.cfg||{});
+  if(!Array.isArray(CFG.wifiIPs)) CFG.wifiIPs=[];
+  if(CFG.wifiIP && !CFG.wifiIPs.includes(CFG.wifiIP)) CFG.wifiIPs.push(CFG.wifiIP);
   return a[0];
 }
 async function pushDayRecord(sid,k,rec){
@@ -221,10 +223,10 @@ function resetMe(){
 /* ============ Wi-Fi gate ============ */
 async function checkGateAndProceed(){
   renderLoading('Wi-Fi тексерілуде…');
-  if(!CFG.wifiIP){ renderBlocked('Әкімші әлі Wi-Fi-ды баптамаған. Кіоскідегі әкімшіге айтыңыз.'); return; }
+  if(!CFG.wifiIPs||!CFG.wifiIPs.length){ renderBlocked('Әкімші әлі Wi-Fi-ды баптамаған. Кіоскідегі әкімшіге айтыңыз.'); return; }
   let ip;
   try{ ip=await myIP(); }catch(e){ renderBlocked('Интернет байланысы жоқ. Wi-Fi-ға қосылып, қайталаңыз.'); return; }
-  if(ip!==CFG.wifiIP){ renderBlocked('Кафедегі Wi-Fi-ға қосылыңыз (мобильді интернетте істемейді).'); return; }
+  if(!CFG.wifiIPs.includes(ip)){ renderBlocked('Кафедегі Wi-Fi-ға қосылыңыз (мобильді интернетте істемейді).'); return; }
   startScan();
 }
 
