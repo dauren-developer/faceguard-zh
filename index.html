@@ -345,39 +345,68 @@ async function cloudPull(kind){
       const r=await fetch(`${SUPABASE_URL}/rest/v1/faceguard_state?id=eq.1&select=rev,data`,{headers:H()});
       if(!r.ok) throw 0;
       const a=await r.json();
-      if(!a.length){ await cloudPushCore(); }
+      if(!a.length){ await cloudPushFull(); }
       else if(a[0].rev>CLOUD.revCore){ CLOUD.applying=true;
         const o=a[0].data||{}; mergeCoreIntoStaff(o.staff||[]); DB.days=o.days||{}; DB.cfg=normCfgWifi(Object.assign({...CFG_DEFAULT},o.cfg||{}));
-        CLOUD.revCore=a[0].rev; CLOUD.applying=false; render(); }
+        CLOUD.revCore=a[0].rev; try{ render(); }finally{ CLOUD.applying=false; } }
+      CLOUD.ready=true;
     }
     if(kind!=='core'){
       const r2=await fetch(`${SUPABASE_URL}/rest/v1/faceguard_state?id=eq.2&select=rev,data`,{headers:H()});
-      if(r2.ok){ const a2=await r2.json();
+      if(r2.ok){ const a2=await r2.json(); CLOUD.readyPhotos=true;
         if(!a2.length){ await cloudPushPhotos(); }
         else if(a2[0].rev>CLOUD.revPhotos){ CLOUD.applying=true;
           mergePhotosIntoStaff((a2[0].data||{}).photos||{});
-          CLOUD.revPhotos=a2[0].rev; CLOUD.applying=false; render(); }
+          CLOUD.revPhotos=a2[0].rev; try{ render(); }finally{ CLOUD.applying=false; } }
       }
     }
     CLOUD.state='ok'; syncBadge();
   }catch(e){ CLOUD.state='err'; syncBadge(); }
 }
+/* Сотрудники мен баптаулар ғана жіберіледі — белгілерге (days) тиіспейді,
+   сондықтан телефоннан келген белгі ешқашан өшпейді. */
+async function rpcFG(fn,args){
+  const r=await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`,{method:'POST',headers:H(),body:JSON.stringify(args)});
+  if(!r.ok) throw new Error(fn+' '+r.status);
+  return r.json();
+}
 async function cloudPushCore(){
-  if(!cloudOn()||CLOUD.applying) return;
+  if(!cloudOn()||CLOUD.applying||!CLOUD.ready) return;
   if(!await ensureToken()){ CLOUD.state='err'; syncBadge(); return; }
   CLOUD.state='sync'; syncBadge();
+  try{
+    const rev=await rpcFG('fg_put_meta',{p_staff:stripPhotos(DB.staff),p_cfg:DB.cfg});
+    if(typeof rev==='number' && rev===CLOUD.revCore+1) CLOUD.revCore=rev; // басқа біреу өзгертсе — келесі pull әкеледі
+    CLOUD.state='ok';
+  }catch(e){ CLOUD.state='err'; }
+  syncBadge();
+}
+/* Бір күнгі бір белгіні жазу/өшіру (rec=null — өшіру) */
+async function cloudPutDay(k,sid,rec){
+  if(!cloudOn()) return;
+  try{
+    if(!await ensureToken()) throw 0;
+    await rpcFG('fg_put_day',{p_day:k,p_sid:sid,p_rec:rec});
+    CLOUD.state='ok';
+  }catch(e){ CLOUD.state='err'; alert('Бұлтқа сақталмады — интернетті тексеріп, қайталаңыз.'); }
+  syncBadge();
+}
+/* Бүкіл базаны толық жазу — тек бос бұлтқа, файлдан жүктеу және «барлығын жою» үшін */
+async function cloudPushFull(){
+  if(!cloudOn()) return;
+  if(!await ensureToken()){ CLOUD.state='err'; syncBadge(); return; }
   try{
     const r=await fetch(`${SUPABASE_URL}/rest/v1/faceguard_state?on_conflict=id`,{method:'POST',
       headers:{...H(),Prefer:'resolution=merge-duplicates,return=representation'},
       body:JSON.stringify({id:1,rev:CLOUD.revCore+1,data:{staff:stripPhotos(DB.staff),days:DB.days,cfg:DB.cfg},who:AUTH.email||'kiosk',updated_at:new Date().toISOString()})});
     if(!r.ok) throw 0;
     const a=await r.json(); if(a&&a[0]) CLOUD.revCore=a[0].rev;
-    CLOUD.state='ok';
+    CLOUD.state='ok'; CLOUD.ready=true;
   }catch(e){ CLOUD.state='err'; }
   syncBadge();
 }
 async function cloudPushPhotos(){
-  if(!cloudOn()||CLOUD.applying) return;
+  if(!cloudOn()||CLOUD.applying||!CLOUD.readyPhotos) return;
   if(!await ensureToken()){ CLOUD.state='err'; syncBadge(); return; }
   try{
     const r=await fetch(`${SUPABASE_URL}/rest/v1/faceguard_state?on_conflict=id`,{method:'POST',
@@ -388,15 +417,9 @@ async function cloudPushPhotos(){
   }catch(e){ /* фото потом досинхронизируются */ }
 }
 const SEED_KEY='fg_seeded_v3';
-async function seedCloudIfNeeded(){
-  try{ if(localStorage.getItem(SEED_KEY))return false; }catch(e){}
-  if(!await ensureToken())return false;
-  await cloudPushCore();
-  if(CLOUD.state!=='ok')return false;
-  await cloudPushPhotos();
-  try{ localStorage.setItem(SEED_KEY,'1'); }catch(e){}
-  return true;
-}
+/* Бұрын жаңа құрылғыда файлға салынған ескі базаны бұлтқа жазып, нақты белгілерді өшіріп жіберуі мүмкін еді.
+   Енді бұлт бос болса ғана толтырылады (cloudPull ішінде). */
+async function seedCloudIfNeeded(){ return false; }
 let pushCoreT=null, pushPhotosT=null;
 function cloudQueue(){
   if(!cloudOn()||CLOUD.applying)return;
@@ -619,6 +642,7 @@ function markEvent(kind){
       r.hoursFinal = r.hoursAuto;
     }
   }
+  cloudPutDay(k,sid,{...r});
   flashResult(kind, s?s.name:'', s?s.role:'');
   render();
 }
@@ -870,11 +894,13 @@ function saveLog(sid){
   else if(r.in&&r.out){ const a=minsOf(r.in),b=minsOf(r.out); r.hoursAuto=b>=a?(b-a)/60:null; r.hoursFinal=r.hoursAuto; r.overridden=false; }
   r.late = isLate(sid,logDate,r.in);
   r.early = isEarly(sid,logDate,r.out);
+  cloudPutDay(logDate,sid,{...r});
   closeSheet(); render();
 }
 function clearLog(sid){
   if(!confirm('Осы күнгі жазбаны тазарту керек пе?'))return;
   delete dayOf(logDate)[sid];
+  cloudPutDay(logDate,sid,null);
   closeSheet(); render();
 }
 
@@ -1086,13 +1112,13 @@ function importJson(el){
   rd.onload=e=>{ try{ const o=JSON.parse(e.target.result);
     if(!o.staff) throw new Error('файл форматы сәйкес емес');
     DB.staff=o.staff||[]; DB.days=o.days||{}; DB.cfg=normCfgWifi(Object.assign({...CFG_DEFAULT},o.cfg||{}));
-    render(); alert('Жүктелді');
+    render(); cloudPushFull(); alert('Жүктелді');
   }catch(err){ alert('Қате: '+err.message); } };
   rd.readAsText(f);
 }
 function wipeAll(){
   if(!confirm('Барлық қызметкерлер мен жазбалар жойылады. Жалғастыру керек пе?'))return;
-  DB.staff=[]; DB.days={}; DB.cfg={...CFG_DEFAULT}; render();
+  DB.staff=[]; DB.days={}; DB.cfg={...CFG_DEFAULT}; render(); cloudPushFull();
 }
 
 /* ================= SHEET ================= */
