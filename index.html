@@ -1137,8 +1137,8 @@ function saveSched(){
   for(let i=0;i<7;i++){
     const st=document.getElementById('schS'+i).value, en=document.getElementById('schE'+i).value;
     if(!st && !en) continue;
-    if(!st || !en){ alert(`${SCHED_DAYS[i]}: басталу мен аяқталу уақытын екеуін де толтырыңыз (немесе екеуін де бос қалдырыңыз — демалыс).`); return; }
-    sched[i]={start:st,end:en};
+    if(!st){ alert(`${SCHED_DAYS[i]}: басталу уақытын толтырыңыз (аяқталуы — міндетті емес). Екеуі де бос — демалыс.`); return; }
+    sched[i]=en?{start:st,end:en}:{start:st};
   }
   if(schedWk){ // тек таңдалған аптаға
     const base=s.sched||{}; const w=Object.assign({},base.w||{}); w[schedWk]=sched;
