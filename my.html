@@ -11,7 +11,7 @@
 <link rel="icon" type="image/png" sizes="512x512" href="my-icon-512.png">
 <link rel="icon" type="image/png" sizes="192x192" href="my-icon-192.png">
 <link rel="apple-touch-icon" href="my-apple-touch-icon.png">
-<script src="face-api.min.js"></script>
+<link rel="preload" href="face-api.min.js" as="script">
 <style>
 :root{
   --bg:#F4F1E8; --bg2:#FBFAF4; --panel:#FFFFFF; --panel2:#ECE7D8;
@@ -149,12 +149,21 @@ async function pushDayRecord(sid,k,patch){
   const rec=await rpc('fg_phone_mark',{p_sid:sid,p_day:k,p_patch:patch});
   if(!DAYS[k]) DAYS[k]={};
   DAYS[k][sid]=rec;
-}async function myIP(){
-  const r=await fetch('https://api.ipify.org?format=json');
-  if(!r.ok) throw new Error('ip');
-  const j=await r.json();
-  if(!j.ip) throw new Error('ip');
-  return j.ip;
+}
+/* Желі адресін анықтау: бір сервис ілініп қалса — 6 сек соң келесісі (бәрі IPv4 береді) */
+async function fetchT(url,ms){
+  const ac=new AbortController(), t=setTimeout(()=>ac.abort(),ms);
+  try{ return await fetch(url,{signal:ac.signal,cache:'no-store'}); } finally{ clearTimeout(t); }
+}
+const IPV4=/^\d{1,3}(\.\d{1,3}){3}$/;
+async function myIP(){
+  const srcs=[
+    async()=>{ const r=await fetchT('https://api.ipify.org?format=json',6000); return (await r.json()).ip; },
+    async()=>{ const r=await fetchT('https://ipv4.icanhazip.com/',6000); return (await r.text()).trim(); },
+    async()=>{ const r=await fetchT('https://ipinfo.io/json',6000); return (await r.json()).ip; },
+  ];
+  for(const f of srcs){ try{ const ip=await f(); if(ip&&IPV4.test(ip)) return ip; }catch(e){} }
+  throw new Error('ip');
 }
 
 /* ============ UI helpers ============ */
@@ -179,9 +188,11 @@ function renderError(txt,retryFn){
   app().innerHTML = header()+`<div class="center">
     <div class="ic"><svg viewBox="0 0 24 24" style="stroke:var(--red)"><path d="M18 6L6 18M6 6l12 12"/></svg></div>
     <div class="hint">${txt}</div>
-    <button class="btn" style="max-width:220px" onclick="${retryFn||'main()'}">Қайталау</button>
+    <button class="btn" style="max-width:220px" onclick="this.disabled=true;this.textContent='Күте тұрыңыз…';${retryFn||'hardReload()'}">Қайталау</button>
   </div>`+footSwitch();
 }
+/* «Қайталау»: бетті толық қайта ашамыз (ескі нұсқа телефонда қалып қоймасын) */
+function hardReload(){ location.replace(location.pathname+'?r='+Date.now()); }
 function renderBlocked(txt){
   app().innerHTML = header('Wi-Fi тексерісі')+`<div class="center">
     <div class="ic"><svg viewBox="0 0 24 24" style="stroke:var(--amb)">${ICON_WIFI}</svg></div>
@@ -245,14 +256,26 @@ async function checkGateAndProceed(){
 
 /* ============ Камера + тану ============ */
 let stream=null, scanTimer=null, stableCount=0, modelsReady=false, MODELS_LOADING=null;
+/* face-api.min.js (660 КБ) бетті бөгемейді — фонда жүктеледі */
+let FACEAPI_LOADING=null;
+function loadFaceApi(){
+  if(window.faceapi) return Promise.resolve();
+  if(FACEAPI_LOADING) return FACEAPI_LOADING;
+  FACEAPI_LOADING=new Promise((res,rej)=>{
+    const s=document.createElement('script'); s.src='face-api.min.js';
+    s.onload=()=>res(); s.onerror=()=>{ FACEAPI_LOADING=null; s.remove(); rej(new Error('face-api')); };
+    document.head.appendChild(s);
+  });
+  return FACEAPI_LOADING;
+}
 function ensureModels(){
   if(modelsReady) return Promise.resolve();
   if(MODELS_LOADING) return MODELS_LOADING;
-  MODELS_LOADING=Promise.all([
+  MODELS_LOADING=loadFaceApi().then(()=>Promise.all([
     faceapi.nets.tinyFaceDetector.loadFromUri('./models'),
     faceapi.nets.faceLandmark68Net.loadFromUri('./models'),
     faceapi.nets.faceRecognitionNet.loadFromUri('./models'),
-  ]).then(()=>{modelsReady=true;});
+  ])).then(()=>{modelsReady=true;});
   return MODELS_LOADING;
 }
 async function startScan(){
@@ -372,10 +395,19 @@ function renderFlash(kind,name,sid,k,patch){
 }
 
 /* ============ СТАРТ ============ */
+/* Бет тану бағдарламасын телефонда сақтау (келесі жолы бірден ашылады) */
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw-my.js').catch(()=>{}); }
 async function main(){
   renderLoading('Жүктелуде…');
-  try{ await pullCore(); }
-  catch(e){ renderError('Деректі жүктеу мүмкін болмады. Интернетті (Wi-Fi) тексеріп, «Қайталау» басыңыз. / Не удалось загрузить. Проверьте интернет и нажмите «Қайталау».<br><span style="font-size:11px;opacity:.6">код: '+((e&&e.name==='AbortError')?'timeout':String(e&&e.message||e)).slice(0,80)+'</span>'); return; }
+  // Бағдарламаны басынан бастап қатар жүктейміз — тізім мен Wi-Fi тексерілгенше дайын болады
+  ensureModels().catch(()=>{ MODELS_LOADING=null; });
+  let err=null;
+  // Желі бір сәт үзілсе — өзіміз тағы 2 рет байқап көреміз
+  for(let i=0;i<3;i++){
+    try{ await pullCore(); err=null; break; }
+    catch(e){ err=e; if(i<2){ renderLoading('Жүктелуде… ('+(i+2)+'/3)'); await new Promise(r=>setTimeout(r,1500)); } }
+  }
+  if(err){ const e=err; renderError('Деректі жүктеу мүмкін болмады. Интернетті (Wi-Fi) тексеріп, «Қайталау» басыңыз. / Не удалось загрузить. Проверьте интернет и нажмите «Қайталау».<br><span style="font-size:11px;opacity:.6">код: '+((e&&e.name==='AbortError')?'timeout':String(e&&e.message||e)).slice(0,80)+'</span>'); return; }
   if(!MY_ID || !STAFF.find(x=>x.id===MY_ID)){ renderPick(); return; }
   await checkGateAndProceed();
 }
