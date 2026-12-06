@@ -347,7 +347,9 @@ async function cloudPull(kind){
       const a=await r.json();
       if(!a.length){ await cloudPushFull(); }
       else if(a[0].rev>CLOUD.revCore){ CLOUD.applying=true;
-        const o=a[0].data||{}; mergeCoreIntoStaff(o.staff||[]); DB.days=o.days||{}; DB.cfg=normCfgWifi(Object.assign({...CFG_DEFAULT},o.cfg||{}));
+        const o=a[0].data||{};
+        if(!CLOUD.ready && !CLOUD.rescued){ CLOUD.rescued=true; await rescueLocal(o); }
+        mergeCoreIntoStaff(o.staff||[]); DB.days=o.days||{}; DB.cfg=normCfgWifi(Object.assign({...CFG_DEFAULT},o.cfg||{}));
         CLOUD.revCore=a[0].rev; try{ render(); }finally{ CLOUD.applying=false; } }
       CLOUD.ready=true;
     }
@@ -380,6 +382,32 @@ async function cloudPushCore(){
     CLOUD.state='ok';
   }catch(e){ CLOUD.state='err'; }
   syncBadge();
+}
+/* ҚАЛПЫНА КЕЛТІРУ: бұлтты қолданбас бұрын, осы құрылғыда сақталған белгілер,
+   Wi-Fi және кестелер бұлтта жоқ болса — оларды бұлтқа қайтарады. Ештеңені қайта жазбайды, тек жетіспегенін қосады. */
+async function rescueLocal(o){
+  try{
+    const sd=o.days||{}, ld=DB.days||{};
+    const add={}; let n=0;
+    for(const k in ld){ const day=ld[k]||{}; for(const sid in day){
+      if(day[sid] && !(sd[k]&&sd[k][sid])){ (add[k]=add[k]||{})[sid]=day[sid]; n++; } } }
+    const lcfg=DB.cfg||{}, scfg=Object.assign({},o.cfg||{});
+    const needWifi=(!Array.isArray(scfg.wifiIPs)||!scfg.wifiIPs.length) && Array.isArray(lcfg.wifiIPs) && lcfg.wifiIPs.length>0;
+    const schedById={}; for(const s of DB.staff||[]) if(s.sched) schedById[s.id]=s.sched;
+    const needSched=(o.staff||[]).some(s=>!s.sched&&schedById[s.id]);
+    if(!n && !needWifi && !needSched) return;
+    try{ localStorage.setItem('faceguard_rescue_'+Date.now(), JSON.stringify({days:ld,cfg:lcfg,sched:schedById})); }catch(e){}
+    if(!await ensureToken()) return;
+    if(n){ await rpcFG('fg_merge_days',{p_days:add});
+      for(const k in add){ sd[k]=Object.assign(sd[k]||{}, add[k]); } o.days=sd; }
+    if(needWifi||needSched){
+      if(needWifi){ scfg.wifiIPs=[...lcfg.wifiIPs]; }
+      if(needSched) o.staff=(o.staff||[]).map(s=>(!s.sched&&schedById[s.id])?{...s,sched:schedById[s.id]}:s);
+      o.cfg=scfg;
+      await rpcFG('fg_put_meta',{p_staff:o.staff||[],p_cfg:scfg});
+    }
+    alert(`Бұлтта жоқ деректер осы құрылғыдан қалпына келтірілді:\n• белгілер: ${n}${needWifi?'\n• Wi-Fi: '+lcfg.wifiIPs.join(', '):''}${needSched?'\n• кестелер':''}`);
+  }catch(e){ console.error('rescue failed',e); }
 }
 /* Бір күнгі бір белгіні жазу/өшіру (rec=null — өшіру) */
 async function cloudPutDay(k,sid,rec){
