@@ -36,6 +36,7 @@ h1{font-size:19px;margin:0 0 2px}.sub{font-size:12.5px;color:var(--mut);margin-b
   <div><span>Камера</span><span id="s3">—</span></div>
 </div>
 <div id="ui">
+  <button class="btn" id="b0" style="display:none" disabled onclick="runRef()"></button>
   <button class="btn" id="b1" disabled onclick="runWho()">Кто в кадре? (поиск по всем сотрудникам)</button>
   <button class="btn gh" id="b2" disabled onclick="runSelf()">Проверить на себе (без записи в базу)</button>
 </div>
@@ -71,7 +72,7 @@ async function loadData(){
 function loadModels(){
   return new Promise((res,rej)=>{const s=document.createElement('script');s.src='face-api.min.js';s.onload=res;s.onerror=()=>rej(new Error('face-api.min.js'));document.head.appendChild(s);})
   .then(()=>Promise.all([faceapi.nets.tinyFaceDetector.loadFromUri('./models'),faceapi.nets.faceLandmark68Net.loadFromUri('./models'),faceapi.nets.faceRecognitionNet.loadFromUri('./models')]))
-  .then(()=>{ready=true;mark('s2',true,'✓ готово за '+sec());$('b1').disabled=false;$('b2').disabled=false;})
+  .then(()=>{ready=true;mark('s2',true,'✓ готово за '+sec());$('b0').disabled=false;$('b1').disabled=false;$('b2').disabled=false;})
   .catch(e=>mark('s2',false,'✗ '+e.message));
 }
 loadData(); loadModels();
@@ -94,6 +95,34 @@ async function detect(){
 }
 function loop(fn){ clearInterval(timer); timer=setInterval(async()=>{ if(busy) return; busy=true; try{ await fn(); }catch(e){} busy=false; },650); }
 
+/* Личная ссылка: test.html#ref=<отпечаток лица>&n=<имя>. Часть после # не уходит на сервер и не хранится на сайте. */
+let REF=null, REFNAME='';
+(function(){
+  try{
+    const p=new URLSearchParams(location.hash.slice(1)); const s=p.get('ref'); if(!s) return;
+    const bin=atob(s.replace(/-/g,'+').replace(/_/g,'/')); const u=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i);
+    const q=new Int16Array(u.buffer); if(q.length!==128) return;
+    REF=new Float32Array(128); for(let i=0;i<128;i++) REF[i]=q[i]/10000;
+    REFNAME=p.get('n')||'вы';
+    $('b0').textContent='Это '+REFNAME+'? (проверка по фото)'; $('b0').style.display='block';
+    $('b1').className='btn gh';
+  }catch(e){}
+})();
+async function runRef(){
+  if(!await openCam()) return; mode='ref';
+  loop(async()=>{
+    const t=performance.now(); const d=await detect(); const ms=Math.round(performance.now()-t);
+    if(!d){ $('ring').className='ring'; $('st').textContent='лицо не видно… ('+ms+' мс)'; return; }
+    const x=faceapi.euclideanDistance(d.descriptor,REF), ok=x<=THR;
+    let bd=9,bn='';
+    for(const s of STAFF){ const y=faceapi.euclideanDistance(d.descriptor,s.descriptor); if(y<bd){bd=y;bn=s.name;} }
+    $('ring').className='ring '+(ok?'g':'r');
+    $('st').textContent='расстояние '+x.toFixed(2)+' · '+ms+' мс';
+    $('res').innerHTML=(ok?'<span class="ok">✓ Узнал: '+REFNAME+'</span>':'<span class="bad">Не узнал</span>')+
+      (bd<=THR?'<div style="font-size:12px;color:#B9812E;font-weight:400">⚠ также похож на сотрудника: '+bn+' ('+bd.toFixed(2)+')</div>':'');
+  });
+}
 /* Режим 1: ищет, на кого из сотрудников похоже лицо в кадре */
 async function runWho(){
   if(!STAFF.length){ alert('Данные сотрудников не загрузились'); return; }
