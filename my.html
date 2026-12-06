@@ -369,7 +369,7 @@ function renderFlash(kind,name,sid,k,patch){
 async function main(){
   renderLoading('Жүктелуде…');
   try{ await pullCore(); }
-  catch(e){ renderError('Деректі жүктеу мүмкін болмады. Интернетті (Wi-Fi) тексеріп, «Қайталау» басыңыз. / Не удалось загрузить. Проверьте интернет и нажмите «Қайталау».'); return; }
+  catch(e){ renderError('Деректі жүктеу мүмкін болмады. Интернетті (Wi-Fi) тексеріп, «Қайталау» басыңыз. / Не удалось загрузить. Проверьте интернет и нажмите «Қайталау».<br><span style="font-size:11px;opacity:.6">код: '+((e&&e.name==='AbortError')?'timeout':String(e&&e.message||e)).slice(0,80)+'</span>'); return; }
   if(!MY_ID || !STAFF.find(x=>x.id===MY_ID)){ renderPick(); return; }
   await checkGateAndProceed();
 }
