@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#F4F1E8">
+<meta name="robots" content="noindex">
+<title>Face ID — тест</title>
+<style>
+:root{--bg:#F4F1E8;--panel:#fff;--line:#E3DDC9;--ink:#1F2D1A;--mut:#6B6456;--cy:#3F6B2E;--red:#C64B42;--amb:#B9812E}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,'Inter',system-ui,sans-serif;font-size:15px;line-height:1.45}
+.wrap{max-width:460px;margin:0 auto;padding:20px 16px 30px}
+h1{font-size:19px;margin:0 0 2px}.sub{font-size:12.5px;color:var(--mut);margin-bottom:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px;font-size:13.5px}
+.card div{display:flex;justify-content:space-between;gap:10px;padding:2px 0}.card span:last-child{color:var(--mut);text-align:right}
+.ok{color:var(--cy)!important;font-weight:600}.bad{color:var(--red)!important;font-weight:600}
+.btn{display:block;width:100%;padding:15px;border:none;border-radius:13px;font-weight:600;font-size:15.5px;background:var(--cy);color:#FAF8F0;margin-top:8px;cursor:pointer}
+.btn.gh{background:transparent;color:var(--mut);border:1px solid var(--line)}
+.btn:disabled{opacity:.4}
+.scan{position:relative;width:100%;max-width:300px;aspect-ratio:3/4;border-radius:20px;overflow:hidden;background:#000;margin:12px auto}
+.scan video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.ring{position:absolute;inset:8px;border-radius:16px;border:3px solid transparent;transition:border-color .2s}
+.ring.g{border-color:#6FD66B}.ring.r{border-color:#E46A61}
+.st{position:absolute;left:0;right:0;bottom:0;text-align:center;font-size:13px;color:#fff;background:rgba(0,0,0,.55);padding:8px 6px}
+.res{text-align:center;font-size:17px;font-weight:600;min-height:26px;margin:4px 0}
+.note{font-size:12px;color:var(--mut);text-align:center;margin-top:10px}
+</style>
+</head>
+<body><div class="wrap">
+<h1>Face ID — проверка</h1>
+<div class="sub">Тестовая страница: работает с любого интернета, <b>ничего не отмечает и не сохраняет</b>.</div>
+<div class="card" id="stat">
+  <div><span>Данные сотрудников</span><span id="s1">загрузка…</span></div>
+  <div><span>Распознавание лица</span><span id="s2">загрузка…</span></div>
+  <div><span>Камера</span><span id="s3">—</span></div>
+</div>
+<div id="ui">
+  <button class="btn" id="b1" disabled onclick="runWho()">Кто в кадре? (поиск по всем сотрудникам)</button>
+  <button class="btn gh" id="b2" disabled onclick="runSelf()">Проверить на себе (без записи в базу)</button>
+</div>
+<div id="cam" style="display:none">
+  <div class="scan"><video id="vid" autoplay muted playsinline></video><div class="ring" id="ring"></div><div class="st" id="st">камера…</div></div>
+  <div class="res" id="res"></div>
+  <button class="btn gh" onclick="stopAll()">Стоп</button>
+</div>
+<div class="note">Порог совпадения: <span id="thr">—</span> (чем меньше «расстояние», тем больше похоже)</div>
+</div>
+<script>
+const SUPABASE_URL='https://iurclpqmjnrzmyhspzcr.supabase.co';
+const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml1cmNscHFtam5yem15aHNwemNyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg5NDE1ODksImV4cCI6MjEwNDUxNzU4OX0.GBmcKXVlYh8nri2-20XrwlRh93BxLUXrXiSc8IH4ISc';
+let STAFF=[], THR=0.52, ready=false, stream=null, timer=null, mode=null, selfRef=[], busy=false;
+const $=id=>document.getElementById(id);
+const T0=performance.now(), sec=()=>((performance.now()-T0)/1000).toFixed(1)+' сек';
+const mark=(id,ok,txt)=>{const e=$(id);e.textContent=txt;e.className=ok?'ok':'bad';};
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw-my.js').catch(()=>{}); }
+
+async function loadData(){
+  const ac=new AbortController(), t=setTimeout(()=>ac.abort(),20000);
+  try{
+    const r=await fetch(SUPABASE_URL+'/rest/v1/rpc/fg_phone_state',{method:'POST',signal:ac.signal,cache:'no-store',
+      headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY,'Content-Type':'application/json'},body:'{"p_sid":null}'});
+    if(!r.ok) throw new Error('код '+r.status);
+    const o=await r.json(); STAFF=(o.staff||[]).filter(s=>s.descriptor);
+    if(o.cfg&&o.cfg.matchThreshold!=null) THR=o.cfg.matchThreshold;
+    $('thr').textContent=THR;
+    mark('s1',true,'✓ '+STAFF.length+' чел. за '+sec());
+  }catch(e){ mark('s1',false,'✗ '+(e.name==='AbortError'?'нет ответа 20 сек':e.message)); }
+  finally{ clearTimeout(t); }
+}
+function loadModels(){
+  return new Promise((res,rej)=>{const s=document.createElement('script');s.src='face-api.min.js';s.onload=res;s.onerror=()=>rej(new Error('face-api.min.js'));document.head.appendChild(s);})
+  .then(()=>Promise.all([faceapi.nets.tinyFaceDetector.loadFromUri('./models'),faceapi.nets.faceLandmark68Net.loadFromUri('./models'),faceapi.nets.faceRecognitionNet.loadFromUri('./models')]))
+  .then(()=>{ready=true;mark('s2',true,'✓ готово за '+sec());$('b1').disabled=false;$('b2').disabled=false;})
+  .catch(e=>mark('s2',false,'✗ '+e.message));
+}
+loadData(); loadModels();
+
+async function openCam(){
+  $('ui').style.display='none'; $('cam').style.display='block'; $('res').textContent='';
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640}}});
+    $('vid').srcObject=stream; mark('s3',true,'✓ работает'); return true;
+  }catch(e){ mark('s3',false,'✗ '+(e.name==='NotAllowedError'?'доступ запрещён':e.message)); stopAll(); return false; }
+}
+function stopAll(){
+  clearInterval(timer); timer=null; mode=null;
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
+  $('cam').style.display='none'; $('ui').style.display='block';
+}
+async function detect(){
+  const v=$('vid'); if(!v||v.readyState<2) return null;
+  return faceapi.detectSingleFace(v,new faceapi.TinyFaceDetectorOptions({inputSize:224})).withFaceLandmarks().withFaceDescriptor();
+}
+function loop(fn){ clearInterval(timer); timer=setInterval(async()=>{ if(busy) return; busy=true; try{ await fn(); }catch(e){} busy=false; },650); }
+
+/* Режим 1: ищет, на кого из сотрудников похоже лицо в кадре */
+async function runWho(){
+  if(!STAFF.length){ alert('Данные сотрудников не загрузились'); return; }
+  if(!await openCam()) return; mode='who';
+  loop(async()=>{
+    const t=performance.now(); const d=await detect(); const ms=Math.round(performance.now()-t);
+    if(!d){ $('ring').className='ring'; $('st').textContent='лицо не видно… ('+ms+' мс)'; return; }
+    let best=null,bd=9;
+    for(const s of STAFF){ const x=faceapi.euclideanDistance(d.descriptor,s.descriptor); if(x<bd){bd=x;best=s;} }
+    const ok=bd<=THR;
+    $('ring').className='ring '+(ok?'g':'r');
+    $('st').textContent='расстояние '+bd.toFixed(2)+' · '+ms+' мс';
+    $('res').innerHTML=ok?'<span class="ok">✓ '+best.name+'</span>':'<span class="bad">Не найден среди сотрудников</span><div style="font-size:12px;color:#6B6456;font-weight:400">ближе всех: '+best.name+'</div>';
+  });
+}
+/* Режим 2: запоминает ваше лицо только в этой вкладке и проверяет узнавание */
+async function runSelf(){
+  if(!await openCam()) return; mode='self'; selfRef=[];
+  loop(async()=>{
+    const t=performance.now(); const d=await detect(); const ms=Math.round(performance.now()-t);
+    if(!d){ $('ring').className='ring'; $('st').textContent='лицо не видно… ('+ms+' мс)'; return; }
+    if(selfRef.length<3){
+      selfRef.push(d.descriptor); $('st').textContent='запоминаю лицо '+selfRef.length+'/3…';
+      if(selfRef.length===3) $('res').innerHTML='Запомнил. Отвернитесь и посмотрите снова — проверю узнавание.';
+      return;
+    }
+    const x=Math.min(...selfRef.map(r=>faceapi.euclideanDistance(d.descriptor,r)));
+    const ok=x<=THR;
+    $('ring').className='ring '+(ok?'g':'r');
+    $('st').textContent='расстояние '+x.toFixed(2)+' · '+ms+' мс';
+    $('res').innerHTML=ok?'<span class="ok">✓ Узнал вас</span>':'<span class="bad">Не узнал</span>';
+  });
+}
+</script>
+</body></html>
