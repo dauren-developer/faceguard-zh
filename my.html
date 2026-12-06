@@ -259,8 +259,14 @@ async function startScan(){
   const me=STAFF.find(x=>x.id===MY_ID);
   if(!me){ renderError('Сіздің жазбаңыз табылмады. Қайта таңдаңыз.','resetMe()'); return; }
   if(!me.descriptor){ renderError('Сіздің бетіңіз жүйеде тіркелмеген. Әкімшіге айтыңыз.'); return; }
-  renderLoading('Камера дайындалуда…');
-  await ensureModels();
+  renderLoading(modelsReady?'Камера дайындалуда…':'Бет тану бағдарламасы жүктелуде (бір рет, ~7 МБ)…<br>Загружается распознавание лица (один раз, ~7 МБ)…');
+  try{
+    await Promise.race([ensureModels(), new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),90000))]);
+  }catch(e){
+    MODELS_LOADING=null; // келесі әрекетте қайта жүктеу
+    renderError('Бет тану бағдарламасы жүктелмеді. Wi-Fi-ды тексеріп, «Қайталау» басыңыз. / Не загрузилось распознавание лица — нажмите «Қайталау».<br><span style="font-size:11px;opacity:.6">код: '+String(e&&e.message||e).slice(0,80)+'</span>','startScan()');
+    return;
+  }
   app().innerHTML = header(me.name)+`
     <div class="scanwrap" id="sw">
       <video id="vid" autoplay muted playsinline></video>
