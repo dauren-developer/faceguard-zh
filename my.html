@@ -180,7 +180,7 @@ function renderBlocked(txt){
     <div class="ic"><svg viewBox="0 0 24 24" style="stroke:var(--amb)">${ICON_WIFI}</svg></div>
     <div class="big">Wi-Fi қажет</div>
     <div class="hint">${txt}</div>
-    <button class="btn" style="max-width:240px" onclick="checkGateAndProceed()">Қайта тексеру</button>
+    <button class="btn" style="max-width:240px" onclick="pullCore().catch(()=>{}).then(checkGateAndProceed)">Қайта тексеру</button>
   </div>`+footSwitch();
 }
 function renderPick(){
@@ -226,9 +226,12 @@ function resetMe(){
 /* ============ Wi-Fi gate ============ */
 async function checkGateAndProceed(){
   renderLoading('Wi-Fi тексерілуде…');
-  if(!CFG.wifiIPs||!CFG.wifiIPs.length){ renderBlocked('Әкімші әлі Wi-Fi-ды баптамаған. Кіоскідегі әкімшіге айтыңыз.'); return; }
   let ip;
   try{ ip=await myIP(); }catch(e){ renderBlocked('Интернет байланысы жоқ. Wi-Fi-ға қосылып, қайталаңыз.'); return; }
+  // Қай желіден ашылғанын базаға хабарлау: әкімші оны алыстан қоса алады,
+  // ал тізім бос болса — бір желіден 3 қызметкер ашқанда ол өзі қосылады.
+  try{ const h=await rpc('fg_phone_hello',{p_sid:MY_ID,p_ip:ip}); if(h&&h.added){ await pullCore(); } }catch(e){}
+  if(!CFG.wifiIPs||!CFG.wifiIPs.length){ renderBlocked('Кафе Wi-Fi-ы әлі тіркелмеген. Кафе Wi-Fi-ына қосылған 3 қызметкер осы бетті ашқанда, ол өздігінен тіркеледі. Біраздан соң «Қайта тексеру» басыңыз.'); return; }
   if(!CFG.wifiIPs.includes(ip)){ renderBlocked('Кафедегі Wi-Fi-ға қосылыңыз (мобильді интернетте істемейді).'); return; }
   startScan();
 }

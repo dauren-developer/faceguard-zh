@@ -1015,6 +1015,9 @@ function vSettings(){
           </div>`).join(''):'<div class="mini">Әлі бір Wi-Fi де сақталмаған.</div>'}
         </div>
         <div style="margin-top:10px"><button class="btn gh sm" id="wifiBtn" onclick="rememberWifi()">+ Осы желіні қосу</button></div>
+        <div style="margin-top:14px"><button class="btn gh sm" onclick="loadSeenNets()">Телефондар ашқан желілер</button></div>
+        <div id="seenNets" style="margin-top:8px"></div>
+        <div class="hint" style="margin-top:8px">Алыстан қосу: қызметкерлер кафеде my.html ашқанда, желі осы тізімге түседі — «Қосу» басыңыз. Тізім бос болса, бір желіден 3 қызметкер ашқанда ол өзі қосылады.</div>
         <div class="hint" style="margin-top:8px">Осы түймені сол Wi-Fi-ға қосылған кезде басыңыз (мыс., осы ноутбуктан). Кафеде бірнеше роутер/Wi-Fi болса — әрқайсысына қосылып, осы түймені қайта-қайта басыңыз, барлығы тізімге қосылады.</div>
       </div>
 
@@ -1096,6 +1099,31 @@ async function rememberWifi(){
     else { DB.cfg.wifiIPs.push(j.ip); render(); alert('Қосылды: '+j.ip); }
   }catch(e){ alert('IP анықтау мүмкін болмады. Интернетті тексеріңіз.'); }
   const b=document.getElementById('wifiBtn'); if(b){b.disabled=false;b.textContent='+ Осы желіні қосу';}
+}
+async function loadSeenNets(){
+  const box=document.getElementById('seenNets'); if(!box) return;
+  box.innerHTML='<div class="mini">Жүктелуде…</div>';
+  try{
+    if(!await ensureToken()) throw new Error('кіру керек');
+    const r=await fetch(`${SUPABASE_URL}/rest/v1/faceguard_state?id=eq.3&select=data`,{headers:H()});
+    if(!r.ok) throw new Error(r.status);
+    const a=await r.json(); const seen=(a[0]&&a[0].data&&a[0].data.seen)||{};
+    const name=id=>{const s=DB.staff.find(x=>x.id===id);return s?s.name.split(' ').slice(0,2).join(' '):id;};
+    const rows=Object.entries(seen).sort((x,y)=>String(y[1].last).localeCompare(String(x[1].last)));
+    box.innerHTML = rows.length ? rows.map(([ip,e])=>{
+      const ppl=Object.values(e.days||{}).flat();
+      const have=(DB.cfg.wifiIPs||[]).includes(ip);
+      return `<div class="rowitem" style="border:none">
+        <div class="main"><b class="mono">${ip}</b><span>соңғы: ${e.last||'—'} · бүгін ${ppl.length} адам${ppl.length?': '+ppl.map(name).join(', '):''}</span></div>
+        ${have?'<span class="badge b-ok">қосылған</span>':`<button class="btn gh sm" onclick="addSeenNet('${ip}')">Қосу</button>`}
+      </div>`; }).join('') : '<div class="mini">Әзірге ешбір телефон my.html ашпаған.</div>';
+  }catch(e){ box.innerHTML='<div class="note err">Жүктелмеді: '+(e.message||e)+'</div>'; }
+}
+function addSeenNet(ip){
+  if(!confirm('Осы желіні рұқсат етілген Wi-Fi тізіміне қосу керек пе?\n'+ip)) return;
+  if(!Array.isArray(DB.cfg.wifiIPs)) DB.cfg.wifiIPs=[];
+  if(!DB.cfg.wifiIPs.includes(ip)) DB.cfg.wifiIPs.push(ip);
+  render(); setTimeout(loadSeenNets,300);
 }
 function removeWifi(i){
   if(!Array.isArray(DB.cfg.wifiIPs)) return;
