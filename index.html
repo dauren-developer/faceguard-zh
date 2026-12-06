@@ -266,9 +266,17 @@ function dayIdxOf(k){ const d=new Date(k+'T00:00:00'); return (d.getDay()+6)%7; 
 /* Кесте тек Баптаулар → «Жұмыс кестесі» арқылы қойылады.
    15 мин және одан көп кеш келу — кешігу; аяқталуынан 10 мин бұрын кетуге болады, одан ертерек — ерте кету. */
 const LATE_MIN=15, EARLY_MIN=10;
+/* Кесте: s.sched[0..6] — тұрақты (әр апта); s.sched.w['ДҮЙСЕНБІ-КҮНІ'] — нақты аптаға бөлек кесте.
+   Аптаға бөлек кесте болса — сол апта тек соны қолданады. */
+function weekMon(k){ const d=new Date(k+'T00:00:00'); d.setDate(d.getDate()-((d.getDay()+6)%7));
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function weekSched(s,k){ const w=s&&s.sched&&s.sched.w; return (w&&w[weekMon(k)])||null; }
+function hasSched(s){ const sc=s&&s.sched; if(!sc) return false;
+  return [0,1,2,3,4,5,6].some(i=>sc[i]&&sc[i].start) || Object.values(sc.w||{}).some(x=>Object.values(x||{}).some(v=>v&&v.start)); }
 function schedFor(sid,k){
-  const s=DB.staff.find(x=>x.id===sid);
-  const sch=s&&s.sched&&s.sched[dayIdxOf(k)];
+  const s=DB.staff.find(x=>x.id===sid); if(!s||!s.sched) return null;
+  const src=weekSched(s,k)||s.sched;
+  const sch=src[dayIdxOf(k)];
   return (sch&&sch.start)?sch:null;
 }
 function hm2m(t){ const[h,m]=t.split(':').map(Number); return h*60+m; }
@@ -848,7 +856,7 @@ function vLog(){
     <div class="pad">
       <h2 class="t">Күнделік</h2>
       <p class="sub">Келу, кету және сағат — күн бойынша. Түзету үшін жолды басыңыз.</p>
-      ${(()=>{const n=DB.staff.filter(s=>!s.sched||!Object.values(s.sched).some(v=>v&&v.start)).length;
+      ${(()=>{const n=DB.staff.filter(s=>s.active!==false&&!hasSched(s)).length;
         return n?`<div class="note warn" style="margin-bottom:12px">${n} қызметкерге кесте қойылмаған — оларға кешігу есептелмейді. Баптаулар → Жұмыс кестесі.</div>`:'';})()}
       <label class="f" style="max-width:220px"><span>Күн</span>
         <input type="date" value="${logDate}" onchange="logDate=this.value;render()"></label>
@@ -1022,7 +1030,12 @@ function vSettings(){
         <label class="f"><span>Қызметкер</span>
           <select id="schStaff" onchange="schedSel=this.value;vSettings()">
             <option value="">— таңдаңыз —</option>
-            ${DB.staff.slice().sort((a,b)=>a.name.localeCompare(b.name,'kk')).map(s=>`<option value="${s.id}" ${s.id===schedSel?'selected':''}>${s.name}${s.role?' — '+s.role:''}${(s.sched&&Object.values(s.sched).some(v=>v&&v.start))?'':' (кесте жоқ)'}</option>`).join('')}
+            ${DB.staff.slice().sort((a,b)=>a.name.localeCompare(b.name,'kk')).map(s=>`<option value="${s.id}" ${s.id===schedSel?'selected':''}>${s.name}${s.role?' — '+s.role:''}${hasSched(s)?'':' (кесте жоқ)'}</option>`).join('')}
+          </select></label>
+        <label class="f"><span>Қай аптаға</span>
+          <select id="schWeek" onchange="schedWk=this.value;vSettings()">
+            <option value="">Тұрақты кесте — әр апта</option>
+            ${schedWeeks().map(m=>`<option value="${m}" ${m===schedWk?'selected':''}>${wkLabel(m)}</option>`).join('')}
           </select></label>
         ${schedEditor()}
         <div class="note" style="margin-top:12px">Басталуынан ${LATE_MIN} минут және одан көп кеш келу — кешігу.
@@ -1078,14 +1091,26 @@ function vSettings(){
       </div>
     </div>`;
 }
-let schedSel='';
+let schedSel='', schedWk='';
+function addDays(k,n){ const d=new Date(k+'T00:00:00'); d.setDate(d.getDate()+n);
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function schedWeeks(){ const m=weekMon(todayKey()); return [0,1,2,3].map(i=>addDays(m,7*i)); }
+function wkLabel(m){ const f=k=>k.slice(8,10)+'.'+k.slice(5,7); const cur=weekMon(todayKey());
+  return (m===cur?'Осы апта':m===addDays(cur,7)?'Келесі апта':'Апта')+': '+f(m)+' – '+f(addDays(m,6)); }
 function schedEditor(){
   const s=DB.staff.find(x=>x.id===schedSel);
   if(!s) return '<div class="mini">Кесте қою үшін қызметкерді таңдаңыз.</div>';
-  return `<div style="display:grid;grid-template-columns:34px 1fr 1fr 34px;gap:8px;align-items:center;margin-top:6px">
+  const own=schedWk&&s.sched&&s.sched.w&&s.sched.w[schedWk];
+  const src=schedWk?(own||s.sched||{}):(s.sched||{});
+  const head=schedWk?(own
+      ?`<div class="note" style="margin:6px 0 4px">${wkLabel(schedWk)} — осы аптаға бөлек кесте қойылған. Тұрақты кесте бұл аптада қолданылмайды.</div>`
+      :`<div class="note warn" style="margin:6px 0 4px">${wkLabel(schedWk)} — бөлек кесте әлі жоқ, тұрақты кесте көрсетілген. Өзгертіп «Сақтау» басыңыз — тек осы аптаға жазылады.</div>`)
+    :`<div class="mini" style="margin:6px 0 4px">Тұрақты кесте — бөлек кесте қойылмаған барлық апталарға.</div>`;
+  return head+`<div style="display:grid;grid-template-columns:34px 1fr 1fr 34px;gap:8px;align-items:center;margin-top:6px">
     <span></span><span class="mini">Басталуы</span><span class="mini">Аяқталуы</span><span></span>
-    ${SCHED_DAYS.map((d,i)=>{const v=(s.sched&&s.sched[i])||{};
-      return `<b style="font-size:13px">${d}</b>
+    ${SCHED_DAYS.map((d,i)=>{const v=src[i]||{};
+      const dl=schedWk?`<span class="mini" style="display:block;font-weight:400">${addDays(schedWk,i).slice(8,10)}.${addDays(schedWk,i).slice(5,7)}</span>`:'';
+      return `<b style="font-size:13px">${d}${dl}</b>
         <input type="time" id="schS${i}" value="${v.start||''}" style="padding:8px">
         <input type="time" id="schE${i}" value="${v.end||''}" style="padding:8px">
         <button class="x" title="Демалыс" onclick="document.getElementById('schS${i}').value='';document.getElementById('schE${i}').value=''">×</button>`;}).join('')}
@@ -1093,7 +1118,14 @@ function schedEditor(){
   <div class="rowbtns" style="margin-top:12px">
     <button class="btn" onclick="saveSched()">Сақтау</button>
     <button class="btn gh" onclick="copyMonToAll()">Дүйсенбіні барлық күнге көшіру</button>
+    ${own?`<button class="btn gh" onclick="dropWeekSched()">Бөлек кестені өшіру</button>`:''}
   </div>`;
+}
+function dropWeekSched(){
+  const s=DB.staff.find(x=>x.id===schedSel); if(!s||!s.sched||!s.sched.w) return;
+  if(!confirm(wkLabel(schedWk)+': бөлек кестені өшіріп, тұрақты кестеге қайтару керек пе?')) return;
+  delete s.sched.w[schedWk]; if(!Object.keys(s.sched.w).length) delete s.sched.w;
+  render();
 }
 function copyMonToAll(){
   const a=document.getElementById('schS0').value, b=document.getElementById('schE0').value;
@@ -1108,7 +1140,14 @@ function saveSched(){
     if(!st || !en){ alert(`${SCHED_DAYS[i]}: басталу мен аяқталу уақытын екеуін де толтырыңыз (немесе екеуін де бос қалдырыңыз — демалыс).`); return; }
     sched[i]={start:st,end:en};
   }
-  s.sched=Object.keys(sched).length?sched:null;
+  if(schedWk){ // тек таңдалған аптаға
+    const base=s.sched||{}; const w=Object.assign({},base.w||{}); w[schedWk]=sched;
+    const old=addDays(weekMon(todayKey()),-56); Object.keys(w).forEach(m=>{ if(m<old) delete w[m]; });
+    s.sched=Object.assign({},base,{w});
+    render(); alert('Сақталды: '+s.name+'\n'+wkLabel(schedWk)); return;
+  }
+  const w=s.sched&&s.sched.w;
+  s.sched=Object.keys(sched).length||w?Object.assign(sched,w?{w}:{}):null;
   render(); alert('Сақталды: '+s.name);
 }
 function saveThresh(){ DB.cfg.matchThreshold=+document.getElementById('cfgThresh').value; render(); }

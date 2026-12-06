@@ -99,9 +99,12 @@ const minsOf=t=>{if(!t)return null;const[h,m]=t.split(':').map(Number);return h*
 function dayIdxOf(k){ const d=new Date(k+'T00:00:00'); return (d.getDay()+6)%7; }
 /* index.html-дегі ережемен бірдей: 15+ мин кеш — кешігу; аяқталуынан 10 мин бұрын кетуге болады */
 const LATE_MIN=15, EARLY_MIN=10;
-function schedFor(sid,k){
-  const s=STAFF.find(x=>x.id===sid);
-  const sch=s&&s.sched&&s.sched[dayIdxOf(k)];
+function weekMon(k){ const d=new Date(k+'T00:00:00'); d.setDate(d.getDate()-((d.getDay()+6)%7));
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function schedFor(sid,k){ // нақты аптаға бөлек кесте болса — соны, әйтпесе тұрақты кестені
+  const s=STAFF.find(x=>x.id===sid); if(!s||!s.sched) return null;
+  const src=(s.sched.w&&s.sched.w[weekMon(k)])||s.sched;
+  const sch=src[dayIdxOf(k)];
   return (sch&&sch.start)?sch:null;
 }
 function hm2m(t){ const[h,m]=t.split(':').map(Number); return h*60+m; }
