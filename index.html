@@ -68,6 +68,17 @@ nav.tabs button{padding:12px 15px;font-size:13.5px;font-weight:600;color:var(--m
   border-bottom:2px solid transparent;display:flex;align-items:center;gap:7px;font-family:var(--body)}
 nav.tabs button svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8}
 nav.tabs button.on{color:var(--cy);border-bottom-color:var(--cy)}
+/* телефон: вкладки внизу экрана, все три видны */
+@media(max-width:759px){
+  header{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(7,9,13,.97)}
+  nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:45;gap:0;padding:0 0 env(safe-area-inset-bottom);
+    background:rgba(7,9,13,.97);border-top:1px solid var(--line);overflow:visible}
+  nav.tabs button{flex:1;flex-direction:column;gap:4px;padding:9px 2px 10px;font-size:11.5px;
+    border-bottom:0;border-top:2px solid transparent;justify-content:center}
+  nav.tabs button svg{width:20px;height:20px}
+  nav.tabs button.on{border-top-color:var(--cy)}
+  main{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+}
 
 main{flex:1;padding:18px 0 60px}
 .pad{padding:0 18px}
@@ -840,7 +851,16 @@ function vLog(){
         return n?`<div class="note warn" style="margin-bottom:12px">${n} қызметкерге кесте қойылмаған — оларға кешігу есептелмейді. Баптаулар → Жұмыс кестесі.</div>`:'';})()}
       <label class="f" style="max-width:220px"><span>Күн</span>
         <input type="date" value="${logDate}" onchange="logDate=this.value;render()"></label>
-      <div class="card" style="margin-bottom:16px">
+      ${notArrivedBlock(d)}
+      <div class="kpis">
+        <div class="kpi"><small>Жұмыста болды</small><b>${rows.filter(x=>x.r&&x.r.in).length}</b></div>
+        <div class="kpi"><small>Кешіккен</small><b>${rows.filter(x=>x.r&&x.r.late).length}</b></div>
+        <div class="kpi"><small>Ерте кеткен</small><b>${rows.filter(x=>x.r&&x.r.early).length}</b></div>
+        <div class="kpi"><small>Түзетілген</small><b>${rows.filter(x=>x.r&&x.r.overridden).length}</b></div>
+      </div>
+      ${rows.length ? rows.map(({s,r})=>logRow(s,r)).join('') :
+        '<div class="card"><div class="empty"><b>Қызметкер жоқ</b></div></div>'}
+      <div class="card" style="margin-top:16px">
         <h3 class="s" style="margin-top:0">Excel экспорт</h3>
         <p class="sub" style="margin-bottom:12px">Кез келген қызметкер бойынша, кез келген кезең үшін — керек болғанда ғана, автоматты емес.</p>
         <label class="f"><span>Қызметкер</span>
@@ -855,15 +875,23 @@ function vLog(){
         </div>
         <button class="btn" onclick="exportExcel()">Жүктеу (.xlsx)</button>
       </div>
-      <div class="kpis">
-        <div class="kpi"><small>Жұмыста болды</small><b>${rows.filter(x=>x.r&&x.r.in).length}</b></div>
-        <div class="kpi"><small>Кешіккен</small><b>${rows.filter(x=>x.r&&x.r.late).length}</b></div>
-        <div class="kpi"><small>Ерте кеткен</small><b>${rows.filter(x=>x.r&&x.r.early).length}</b></div>
-        <div class="kpi"><small>Түзетілген</small><b>${rows.filter(x=>x.r&&x.r.overridden).length}</b></div>
-      </div>
-      ${rows.length ? rows.map(({s,r})=>logRow(s,r)).join('') :
-        '<div class="card"><div class="empty"><b>Қызметкер жоқ</b></div></div>'}
     </div>`;
+}
+/* Бүгін кестеде бар, бірақ әлі келмегендер. Басталуынан 15 мин өтсе — қызыл. */
+function notArrivedBlock(d){
+  if(logDate!==todayKey())return '';
+  const now=new Date(), nowM=now.getHours()*60+now.getMinutes();
+  const list=DB.staff.filter(s=>s.active!==false).map(s=>({s,sc:schedFor(s.id,logDate)}))
+    .filter(x=>x.sc&&!(d[x.s.id]&&d[x.s.id].in))
+    .sort((a,b)=>hm2m(a.sc.start)-hm2m(b.sc.start));
+  if(!list.length)return '';
+  return `<div class="card" style="margin-bottom:14px">
+    <h3 class="s" style="margin-top:0">Әлі келмегендер · ${list.length}</h3>
+    ${list.map(({s,sc})=>{const st=hm2m(sc.start), late=nowM>=st+LATE_MIN, soon=!late&&nowM>=st-30;
+      return `<div class="rowitem"><div class="main"><b>${s.name}</b>
+        <span>ауысым ${sc.start}${sc.end?'–'+sc.end:''}</span></div>
+        <span class="badge ${late?'b-no':(soon?'b-amb':'b-cy')} mono">${late?'кешігіп жатыр':(soon?'жақында':'күтілуде')}</span></div>`;}).join('')}
+  </div>`;
 }
 function logRow(s,r){
   const has = !!r;

@@ -192,8 +192,8 @@ function renderPick(){
 }
 function pickRow(s){
   return `<button class="pickrow" onclick="confirmPick('${s.id}')">
-    ${s.photo?`<img src="${s.photo}" style="width:38px;height:38px;border-radius:9px;object-fit:cover">`:
-      `<div style="width:38px;height:38px;border-radius:9px;background:var(--line2)"></div>`}
+    <span style="width:38px;height:38px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:700;font-size:14px;
+      background:rgba(47,224,201,.12);color:var(--cy,#2FE0C9)">${(s.name.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('')||'?').toUpperCase()}</span>
     <b>${s.name}</b></button>`;
 }
 function filterPick(){
@@ -205,7 +205,7 @@ function confirmPick(id){
   const s=STAFF.find(x=>x.id===id); if(!s) return;
   app().innerHTML = header()+`<div class="center">
     <div class="big">Сіз — ${s.name}?</div>
-    <div class="hint">Бұл телефон енді тек осы адамға тіркеледі.</div>
+    <div class="hint">Телефон сіздің атыңызды есте сақтайды — келесі жолы бірден бетіңізді тексереді. Қателессеңіз, төмендегі «Мен емеспін / ауыстыру» батырмасы бар.</div>
     <button class="btn" style="max-width:260px" onclick="savePick('${id}')">Иә, бұл менмін</button>
     <button class="btn gh" style="max-width:260px" onclick="renderPick()">Артқа</button>
   </div>`;
@@ -327,20 +327,31 @@ async function mark(kind){
     if(rec.in && !rec.overridden){ const a=minsOf(rec.in), b=minsOf(patch.out); patch.hoursAuto=b>=a?(b-a)/60:null; patch.hoursFinal=patch.hoursAuto; } }
   try{
     await pushDayRecord(sid,k,patch);
-    renderFlash(kind,me.name);
+    renderFlash(kind,me.name,sid,k,patch);
   }catch(e){
     app().innerHTML = header()+`<div class="center">
       <div class="hint">Сақтау мүмкін болмады. Интернетті тексеріп, қайталаңыз.</div>
       <button class="btn" style="max-width:220px" onclick="startScan()">Қайталау</button></div>`+footSwitch();
   }
 }
-function renderFlash(kind,name){
-  const ok=kind==='in';
+function renderFlash(kind,name,sid,k,patch){
+  const isIn=kind==='in', sch=sid?schedFor(sid,k):null;
+  let info='', bad=false;
+  if(sch&&isIn&&patch){
+    const d=hm2m(patch.in)-hm2m(sch.start);
+    bad=!!patch.late;
+    info=bad?`${d} мин кешіктіңіз`:'Уақытында келдіңіз';
+    if(sch.end) info+=` · ауысым ${sch.end}-де бітеді`;
+  } else if(sch&&!isIn&&patch){
+    bad=!!patch.early;
+    info=bad?`Ерте кету белгіленді (ауысым ${sch.end}-де бітеді)`:'Ауысым аяқталды. Рақмет!';
+  }
   app().innerHTML = header()+`<div class="center">
     <div class="ic">
-      <svg viewBox="0 0 24 24" style="stroke:${ok?'var(--grn)':'var(--red)'}">${ok?ICON_OK:'<path d="M18 6L6 18M6 6l12 12"/>'}</svg></div>
-    <div class="big">${ok?'Сәтті тіркелді — КЕЛДІ':'Сәтті тіркелді — КЕТТІ'}</div>
+      <svg viewBox="0 0 24 24" style="stroke:var(--grn)">${ICON_OK}</svg></div>
+    <div class="big">${isIn?'Сәтті тіркелді — КЕЛДІ':'Сәтті тіркелді — КЕТТІ'}</div>
     <div class="hint">${name} · ${nowHM()}</div>
+    ${info?`<div class="hint" style="margin-top:8px;font-weight:600;color:${bad?'var(--red)':'var(--grn)'}">${info}</div>`:''}
     <div class="hint" style="margin-top:6px">Қажет болғанда осы бетке қайта оралыңыз.</div>
   </div>`+footSwitch();
 }
