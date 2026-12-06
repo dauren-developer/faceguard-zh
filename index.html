@@ -780,6 +780,7 @@ function addStaff(id){
       </datalist>
     </label>
     <div class="mini" style="margin:12px 0 6px">Жұмыс кестесі — Баптаулар → Жұмыс кестесі бөлімінде қойылады.</div>
+    <div class="mini" style="margin:0 0 6px">Лауазымы «Официант» болса — жалақы жүйесіне өзі қосылады. Өшірсеңіз немесе лауазымын өзгертсеңіз — сол жерде «уволен» болады.</div>
     <button class="btn" id="stSaveBtn" style="margin-top:12px" onclick="saveStaff('${id||''}')">Сақтау</button>
     ${s?`<button class="btn gh" style="margin-top:10px" onclick="delStaff('${id}')">Жою</button>`:''}`);
 }
@@ -833,7 +834,7 @@ function saveStaff(id){
   closeSheet(); render();
 }
 function delStaff(id){
-  if(!confirm('Бұл қызметкерді жою керек пе? Барлық күнделік жазбалары қалады, бірақ атымен байланыс үзіледі.'))return;
+  if(!confirm('Бұл қызметкерді жою керек пе? Барлық күнделік жазбалары қалады, бірақ атымен байланыс үзіледі. Официант болса — жалақы жүйесінде «уволен» болады.'))return;
   DB.staff=DB.staff.filter(x=>x.id!==id);
   closeSheet(); render();
 }
