@@ -909,6 +909,7 @@ function logRow(s,r){
       <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap;justify-content:flex-end">
         ${has&&r.late?(r.excused?'<span class="badge b-amb">кешікті · дәлелді</span>':'<span class="badge b-no">кешікті</span>'):''}
         ${has&&r.subBy?`<span class="badge b-cy">орнына: ${staffName(r.subBy)}</span>`:''}
+        ${has&&r.early?(r.earlyExcused?`<span class="badge b-amb">ерте кетті ${r.early} · дәлелді</span>`:`<span class="badge b-no">ерте кетті ${r.early}</span>`):''}
         ${forWho?`<span class="badge b-cy">${staffName(forWho)} орнына</span>`:''}
       </div>
     </div>
@@ -934,6 +935,11 @@ function editLog(sid){
     <label style="display:flex;gap:10px;align-items:center;margin:4px 0 12px;font-size:14px">
       <input type="checkbox" id="lgExc" ${r.excused?'checked':''} style="width:20px;height:20px">
       Себебі дәлелді — бұл кешігу жалақыда есептелмейді</label>
+    <label class="f"><span>Ерте кетті (уақыты, ерте кетпесе — бос)</span><input type="time" id="lgOut" value="${r.early||''}"></label>
+    <label style="display:flex;gap:10px;align-items:center;margin:4px 0 12px;font-size:14px">
+      <input type="checkbox" id="lgOutExc" ${r.earlyExcused?'checked':''} style="width:20px;height:20px">
+      Ерте кетуі дәлелді — жалақыда есептелмейді</label>
+    <div class="mini" style="margin:-6px 0 12px">Дәлелсіз ерте кету жалақыда бір кешігу ретінде есептеледі.</div>
     <label class="f"><span>Орнына кім шықты (бұл адам келмесе)</span><select id="lgSub">
       <option value="">— ешкім —</option>
       ${others.map(o=>`<option value="${o.id}" ${r.subBy===o.id?'selected':''}>${o.name}</option>`).join('')}
@@ -959,6 +965,9 @@ function saveLog(sid){
   r.reason = sel==='own' ? document.getElementById('lgOwnText').value.trim() : sel;
   r.excused = document.getElementById('lgExc').checked;
   r.subBy = document.getElementById('lgSub').value||null;
+  r.early = document.getElementById('lgOut').value||null;
+  r.earlyExcused = !!r.early && document.getElementById('lgOutExc').checked;
+  if(!r.early){ delete r.early; delete r.earlyExcused; }
   r.late = isLate(sid,logDate,r.in);
   cloudPutDay(logDate,sid,{...r});
   if(oldSub&&oldSub!==r.subBy) relate(logDate,oldSub);
