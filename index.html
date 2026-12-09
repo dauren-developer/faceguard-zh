@@ -240,6 +240,7 @@ select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,va
 <main>
   <section class="page" id="p-kiosk"></section>
   <section class="page" id="p-staff"></section>
+  <section class="page" id="p-sched"></section>
   <section class="page" id="p-log"></section>
   <section class="page" id="p-settings"></section>
 </main>
@@ -520,8 +521,9 @@ const IC={
  kiosk:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="12" cy="11" r="3"/><path d="M8 20l.5-2h7l.5 2"/>',
  staff:'<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.3"/><path d="M15.2 13c2.7.3 4.8 2.5 4.8 5.3"/>',
  log:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/>',
+ sched:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M12 13v4M10 15h4"/>',
  settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.6V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1-1.6 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.6-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.6-1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.9.3h0a1.7 1.7 0 001-1.6V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.6 1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.9v0a1.7 1.7 0 001.6 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.6 1z"/>'};
-const TABS=[['staff','Қызметкерлер'],['log','Күнделік'],['settings','Баптаулар']];
+const TABS=[['staff','Қызметкерлер'],['sched','Кесте'],['log','Күнделік'],['settings','Баптаулар']];
 function drawNav(){
   document.getElementById('tabs').innerHTML=TABS.map(([k,t])=>
     `<button class="${tab===k?'on':''}" onclick="go('${k}')"><svg viewBox="0 0 24 24">${IC[k]}</svg>${t}</button>`).join('');
@@ -531,7 +533,7 @@ function go(k){ tab=k; drawNav(); document.querySelectorAll('.page').forEach(p=>
   stopScan();
   window.scrollTo(0,0); }
 function render(){ save();
-  ({kiosk:vKiosk,staff:vStaff,log:vLog,settings:vSettings})[tab](); }
+  ({kiosk:vKiosk,staff:vStaff,sched:vSched,log:vLog,settings:vSettings})[tab](); }
 
 /* ================= KIOSK ================= */
 function vKiosk(){
@@ -1018,6 +1020,127 @@ function exportExcel(){
   const fname = (sid==='__all__'?'Barlyk_qyzmetkerler':safeSheetName((DB.staff.find(x=>x.id===sid)||{}).name||'qyzmetker',new Set()))
     .replace(/\s+/g,'_')+`_${from}_${to}.xlsx`;
   XLSX.writeFile(wb, fname);
+}
+
+/* ================= КЕСТЕ — КҮН БОЙЫНША =================
+   Белгілі бір күнге адам қосу / алып тастау / уақытын өзгерту. Сол аптаға бөлек кесте жасалады
+   (тұрақты кестеден көшіріледі), басқа апталар өзгермейді. Өткен күндер де өзгереді —
+   сол күнгі келгендердің кешігуі жаңа кесте бойынша қайта есептеледі. */
+let schDate=todayKey();
+const fmtDM=k=>k.slice(8,10)+'.'+k.slice(5,7);
+const SCH_KEEP_DAYS=56; // ескі апталар осыдан ары өшіріледі (saveSched-пен бірдей)
+function schMinDate(){ return addDays(weekMon(todayKey()),-SCH_KEEP_DAYS); }
+function setDaySched(sid,k,val){
+  const s=DB.staff.find(x=>x.id===sid); if(!s) return;
+  const m=weekMon(k), i=dayIdxOf(k), base=s.sched||{};
+  const w=Object.assign({},base.w||{});
+  let wk=w[m]?Object.assign({},w[m]):null;
+  if(!wk){ wk={}; for(let j=0;j<7;j++) if(base[j]&&base[j].start) wk[j]=Object.assign({},base[j]); }
+  if(val) wk[i]=val; else delete wk[i];
+  w[m]=wk;
+  const old=schMinDate(); Object.keys(w).forEach(x=>{ if(x<old) delete w[x]; });
+  s.sched=Object.assign({},base,{w});
+  recheckLate(k);
+}
+/* Кесте өзгерсе — сол күнгі барлық белгінің «кешікті» белгісін қайта есептеу */
+function recheckLate(k){
+  const d=(DB.days||{})[k]||{};
+  for(const id of Object.keys(d)){
+    const x=d[id]; if(!x||!x.in) continue;
+    const late=isLate(id,k,x.in);
+    if(!!x.late!==late){ x.late=late; cloudPutDay(k,id,Object.assign({},x)); }
+  }
+}
+function schStatus(s,k,d){
+  const r=d[s.id], fw=replacedOf(s.id,k);
+  const tags=[];
+  if(r&&r.in) tags.push(r.late?(r.excused?`<span class="badge b-amb">келді ${r.in} · кешікті, дәлелді</span>`:`<span class="badge b-no">келді ${r.in} · кешікті</span>`):`<span class="badge b-ok">келді ${r.in}</span>`);
+  if(r&&r.subBy) tags.push(`<span class="badge b-cy">орнына: ${staffName(r.subBy)}</span>`);
+  if(fw) tags.push(`<span class="badge b-cy">${staffName(fw)} орнына</span>`);
+  if(r&&r.reason&&!(r&&r.in)) tags.push(`<span class="badge b-amb">${r.reason}</span>`);
+  if(!tags.length) tags.push(k<todayKey()?'<span class="badge b-no">келмеді</span>':'<span class="badge b-dim">әлі жоқ</span>');
+  return tags.join(' ');
+}
+function vSched(){
+  const k=schDate, d=(DB.days||{})[k]||{}, today=todayKey();
+  const act=DB.staff.filter(s=>s.active!==false);
+  const on=act.map(s=>({s,sc:schedFor(s.id,k)})).filter(x=>x.sc)
+    .sort((a,b)=>hm2m(a.sc.start)-hm2m(b.sc.start)||a.s.name.localeCompare(b.s.name,'kk'));
+  const extra=act.filter(s=>!schedFor(s.id,k)&&d[s.id]&&d[s.id].in)
+    .sort((a,b)=>String(d[a.id].in).localeCompare(String(d[b.id].in)));
+  const wd=SCHED_DAYS[dayIdxOf(k)];
+  document.getElementById('p-sched').innerHTML=`
+    <div class="pad">
+      <h2 class="t">Кесте</h2>
+      <p class="sub">Күнді таңдап, сол күні кім жұмыс істейтінін өзгертіңіз: «+ Адам қосу», уақытын түзету (✎) немесе алып тастау (×).
+        Өткен күнді де өзгертуге болады — келгендердің кешігуі жаңа кесте бойынша қайта есептеледі.</p>
+      <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px">
+        <button class="btn gh sm" onclick="schGo(-1)">‹</button>
+        <label class="f" style="margin:0;max-width:200px"><span>Күн</span>
+          <input type="date" value="${k}" min="${schMinDate()}" onchange="if(this.value){schDate=this.value;render();}"></label>
+        <button class="btn gh sm" onclick="schGo(1)">›</button>
+        ${k!==today?`<button class="btn gh sm" onclick="schDate=todayKey();render()">Бүгін</button>`:''}
+      </div>
+      <div class="mini" style="margin:-6px 0 12px"><b>${wd}, ${fmtDM(k)}</b>${k===today?' · бүгін':''} · кестеде: ${on.length}</div>
+      <button class="btn" style="margin-bottom:14px" onclick="openDaySched('')">+ Адам қосу</button>
+      ${extra.length?`<div class="card" style="margin-bottom:14px;border-color:var(--amb)">
+        <h3 class="s" style="margin-top:0">Келді, бірақ кестеде жоқ · ${extra.length}</h3>
+        ${extra.map(s=>`<div class="rowitem">
+          <div class="main"><b>${s.name}</b><span>${s.role||''}</span></div>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end">${schStatus(s,k,d)}
+            <button class="btn gh sm" onclick="openDaySched('${s.id}')">+ Кестеге қосу</button></div>
+        </div>`).join('')}
+        <div class="mini" style="margin-top:6px">Біреудің орнына шықса — Күнделікте сол адамға «Орнына кім шықты» деп белгілеңіз.</div>
+      </div>`:''}
+      ${on.length?on.map(({s,sc})=>`<div class="card">
+        <div class="rowitem" style="border:none;padding:0">
+          <div class="main"><b>${s.name}</b><span class="mono">${sc.start}${sc.end?'–'+sc.end:''}${s.role?' · '+s.role:''}</span></div>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end">
+            ${schStatus(s,k,d)}
+            <button class="btn gh sm" title="Уақытын өзгерту" onclick="openDaySched('${s.id}')">✎</button>
+            <button class="btn gh sm" title="Осы күннен алып тастау" style="color:var(--red)" onclick="removeDaySched('${s.id}')">×</button>
+          </div>
+        </div></div>`).join('')
+      :'<div class="card"><div class="empty"><b>Бұл күнге ешкім жоқ</b>«+ Адам қосу» басыңыз.</div></div>'}
+      <div class="note" style="margin-top:14px">Мұнда тек таңдалған күн өзгереді. Әр аптаға бірдей тұрақты кесте — Баптаулар → Жұмыс кестесі.</div>
+    </div>`;
+}
+function schGo(n){ const k=addDays(schDate,n); if(k<schMinDate()) return; schDate=k; render(); }
+function openDaySched(sid){
+  const k=schDate, s=sid?DB.staff.find(x=>x.id===sid):null;
+  const cur=s?schedFor(s.id,k):null, r=s?((DB.days||{})[k]||{})[s.id]:null;
+  const cand=DB.staff.filter(x=>x.active!==false&&!schedFor(x.id,k)).sort((a,b)=>a.name.localeCompare(b.name,'kk'));
+  // кестеге жаңа қосылса: келген уақыты болса — сол сағаттың басы, болмаса бос
+  const guess=(!cur&&r&&r.in)?r.in.slice(0,2)+':00':'';
+  sheet(`<div class="sh"><div><b>${s?s.name:'Адам қосу'}</b><span>${SCHED_DAYS[dayIdxOf(k)]}, ${fmtDM(k)}</span></div>
+      <button class="x" onclick="closeSheet()">×</button></div>
+    ${s?`<input type="hidden" id="dsSid" value="${s.id}">`:`<label class="f"><span>Қызметкер</span><select id="dsSid">
+      <option value="">— таңдаңыз —</option>
+      ${cand.map(x=>{const rr=((DB.days||{})[k]||{})[x.id];return `<option value="${x.id}">${x.name}${x.role?' — '+x.role:''}${rr&&rr.in?' · келді '+rr.in:''}</option>`;}).join('')}
+    </select></label>`}
+    ${r&&r.in?`<div class="mini" style="margin:-2px 0 10px">Face ID: келді ${r.in}</div>`:''}
+    <div class="cols two">
+      <label class="f"><span>Басталуы</span><input type="time" id="dsSt" value="${cur?cur.start:guess}"></label>
+      <label class="f"><span>Аяқталуы (міндетті емес)</span><input type="time" id="dsEn" value="${cur&&cur.end?cur.end:''}"></label>
+    </div>
+    <div class="mini" style="margin:-2px 0 12px">Басталуынан ${LATE_MIN} мин және одан көп кеш келсе — кешігу.</div>
+    <div class="rowbtns">
+      <button class="btn" onclick="saveDaySched()">Сақтау</button>
+      ${cur?`<button class="btn gh" style="color:var(--red)" onclick="removeDaySched('${s.id}')">Осы күннен алып тастау</button>`:''}
+    </div>`);
+}
+function saveDaySched(){
+  const sid=document.getElementById('dsSid').value, st=document.getElementById('dsSt').value, en=document.getElementById('dsEn').value;
+  if(!sid){ alert('Қызметкерді таңдаңыз'); return; }
+  if(!st){ alert('Басталу уақытын жазыңыз'); return; }
+  setDaySched(sid,schDate,en?{start:st,end:en}:{start:st});
+  closeSheet(); render();
+}
+function removeDaySched(sid){
+  const s=DB.staff.find(x=>x.id===sid); if(!s) return;
+  if(!confirm(`${s.name}: ${fmtDM(schDate)} күнгі кестеден алып тастау керек пе?\n(Face ID белгісі өшпейді.)`)) return;
+  setDaySched(sid,schDate,null);
+  closeSheet(); render();
 }
 
 /* ================= БАПТАУЛАР (НАСТРОЙКИ) ================= */
