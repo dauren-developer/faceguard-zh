@@ -1,0 +1,1600 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#07090D">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Face Guard">
+<title>Face Guard — Жаксылык</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="face-api.min.js"></script>
+<script src="xlsx.full.min.js"></script>
+<script src="jszip.min.js"></script>
+<style>
+:root{
+  --bg:#07090D; --bg2:#0C0F15; --panel:#11151C; --panel2:#161B24;
+  --line:#232933; --line2:#2E3642;
+  --ink:#E7ECF3; --mut:#7E8A9C; --mut2:#515C6B;
+  --cy:#2FE0C9; --cy-d:#17B39E; --cy-l:rgba(47,224,201,.12); --cy-m:rgba(47,224,201,.24);
+  --grn:#3DD16F; --grn-l:rgba(61,209,111,.14);
+  --red:#FF5A5F; --red-l:rgba(255,90,95,.14);
+  --amb:#FFB547; --amb-l:rgba(255,181,71,.14);
+  --disp:'Space Grotesk',system-ui,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+  --body:'Inter',system-ui,sans-serif;
+  --nav:66px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5;
+  min-height:100vh;min-height:100dvh;overflow-x:hidden}
+button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
+button{background:none;border:none;cursor:pointer;padding:0}
+input,select,textarea{-webkit-user-select:text;user-select:text}
+:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.5;
+  background-image:
+    linear-gradient(rgba(47,224,201,.025) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(47,224,201,.025) 1px,transparent 1px);
+  background-size:34px 34px}
+.app{position:relative;z-index:1;max-width:1180px;margin:0 auto;min-height:100vh;min-height:100dvh;
+  display:flex;flex-direction:column}
+
+/* ---------- header / tabs ---------- */
+header{position:sticky;top:0;z-index:40;background:rgba(7,9,13,.88);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line)}
+.hb{display:flex;align-items:center;gap:11px;padding:13px 18px}
+.logo{width:34px;height:34px;border-radius:9px;background:linear-gradient(145deg,var(--cy),var(--cy-d));
+  display:grid;place-items:center;flex:none;box-shadow:0 0 0 1px rgba(47,224,201,.3),0 0 18px rgba(47,224,201,.25)}
+.logo svg{width:19px;height:19px;stroke:#04110E;fill:none;stroke-width:2.1}
+.htitle{flex:1;min-width:0}
+.htitle b{display:block;font-family:var(--disp);font-weight:700;font-size:16.5px;letter-spacing:.03em;line-height:1.1;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.htitle span{font-family:var(--mono);font-size:10.5px;color:var(--mut);letter-spacing:.08em;text-transform:uppercase}
+.dot{width:8px;height:8px;border-radius:50%;flex:none}
+.hstat{display:flex;align-items:center;gap:7px;font-family:var(--mono);font-size:10.5px;color:var(--mut);
+  padding:6px 10px;border:1px solid var(--line);border-radius:100px;background:var(--panel)}
+nav.tabs{display:flex;gap:2px;padding:0 10px;overflow-x:auto;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs button{padding:12px 15px;font-size:13.5px;font-weight:600;color:var(--mut);white-space:nowrap;
+  border-bottom:2px solid transparent;display:flex;align-items:center;gap:7px;font-family:var(--body)}
+nav.tabs button svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8}
+nav.tabs button.on{color:var(--cy);border-bottom-color:var(--cy)}
+/* телефон: вкладки внизу экрана, все три видны */
+@media(max-width:759px){
+  header{-webkit-backdrop-filter:none;backdrop-filter:none;background:#07090D}
+  nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:45;gap:0;padding:0 0 env(safe-area-inset-bottom);
+    background:#07090D;border-top:1px solid var(--line);overflow:visible}
+  nav.tabs button{flex:1;flex-direction:column;gap:4px;padding:9px 2px 10px;font-size:11.5px;
+    border-bottom:0;border-top:2px solid transparent;justify-content:center}
+  nav.tabs button svg{width:20px;height:20px}
+  nav.tabs button.on{border-top-color:var(--cy)}
+  main{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+}
+
+main{flex:1;padding:18px 0 60px}
+.pad{padding:0 18px}
+.page{display:none}.page.on{display:block}
+h2.t{font-family:var(--disp);font-weight:700;font-size:20px;letter-spacing:.01em;margin:0 0 4px}
+p.sub{color:var(--mut);font-size:13.5px;margin:0 0 18px;max-width:64ch}
+h3.s{font-family:var(--mono);font-weight:600;font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--cy);margin:24px 0 11px}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:16px;margin-bottom:12px}
+.cols{display:grid;gap:12px}
+@media(min-width:760px){.cols.staff{grid-template-columns:repeat(3,1fr)}.cols.two{grid-template-columns:1fr 1fr}}
+@media(min-width:1080px){.cols.staff{grid-template-columns:repeat(4,1fr)}}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:16px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:13px}
+.kpi small{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.kpi b{display:block;font-family:var(--disp);font-weight:700;font-size:22px;margin-top:5px}
+
+label.f{display:block;margin-bottom:14px}
+label.f>span{display:block;font-family:var(--mono);font-size:10.5px;font-weight:600;letter-spacing:.05em;
+  text-transform:uppercase;color:var(--mut);margin-bottom:7px}
+input,select,textarea{width:100%;padding:12px 13px;border:1px solid var(--line2);border-radius:10px;
+  background:var(--bg2);color:var(--ink)}
+/* iPhone: күн/уақыт өрісі өз орнынан шығып, көрші батырманың үстіне түспеуі үшін */
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;min-height:46px;text-align:left}
+input::-webkit-date-and-time-value{text-align:left;margin:0}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--cy)}
+select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--mut) 50%),linear-gradient(135deg,var(--mut) 50%,transparent 50%);
+  background-position:calc(100% - 18px) 21px,calc(100% - 13px) 21px;background-size:5px 5px;background-repeat:no-repeat;padding-right:38px}
+
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:13px;border-radius:11px;
+  font-weight:700;font-size:14.5px;background:var(--cy);color:#04110E;transition:filter .15s,transform .1s}
+.btn:active{filter:brightness(1.08);transform:scale(.99)}
+.btn.gh{background:var(--panel2);border:1px solid var(--line2);color:var(--ink)}
+.btn.gh:active{background:var(--line)}
+.btn.sm{padding:9px 13px;font-size:13px;width:auto;border-radius:9px}
+.btn.danger{background:var(--red);color:#fff}
+.btn:disabled{opacity:.4}
+.rowbtns{display:flex;gap:9px;flex-wrap:wrap}
+.rowbtns .btn{width:auto;flex:1}
+
+.badge{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:7px;font-size:11.5px;font-weight:700;
+  font-family:var(--mono)}
+.b-ok{background:var(--grn-l);color:var(--grn)}
+.b-no{background:var(--red-l);color:var(--red)}
+.b-amb{background:var(--amb-l);color:var(--amb)}
+.b-dim{background:var(--panel2);color:var(--mut)}
+.b-cy{background:var(--cy-l);color:var(--cy)}
+
+.rowitem{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}
+.rowitem:last-child{border-bottom:none}
+.rowitem .main{flex:1;min-width:0}
+.rowitem .main b{display:block;font-weight:600;font-size:14.5px}
+.rowitem .main span{display:block;font-size:12px;color:var(--mut);margin-top:1px;font-family:var(--mono)}
+/* ұзын аты мен белгілер сыймаса — белгілер төменгі жолға түседі, бірінің үстіне бірі шықпайды */
+.rowitem .main b{overflow-wrap:anywhere}
+.badge{max-width:100%;overflow-wrap:anywhere}
+@media(max-width:759px){.rowitem{flex-wrap:wrap}.rowitem .main{flex:1 1 55%}}
+.stp{display:flex;align-items:center;gap:9px;font-weight:700;font-size:15px;margin:18px 0 9px}
+.stp i{font-style:normal;width:24px;height:24px;border-radius:50%;background:var(--cy);color:#04110E;display:grid;place-items:center;font-size:13px}
+.schst{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.schnav{display:grid;grid-template-columns:46px minmax(0,1fr) 46px;gap:8px;max-width:340px;margin-bottom:10px}
+.schnav .btn{width:100%;padding:0;font-size:20px;height:46px}
+
+.x{width:32px;height:32px;border-radius:50%;border:1px solid var(--line2);background:var(--panel2);
+  display:grid;place-items:center;color:var(--mut);font-size:16px;flex:none}
+.x:active{background:var(--line)}
+
+.note{background:var(--cy-l);border:1px solid var(--cy-m);border-radius:11px;padding:12px 13px;font-size:13px;
+  color:#9FF4E6;margin-top:12px}
+.note.warn{background:var(--amb-l);border-color:rgba(255,181,71,.3);color:#FFD699}
+.note.err{background:var(--red-l);border-color:rgba(255,90,95,.3);color:#FFB3B5}
+.empty{text-align:center;padding:40px 18px;color:var(--mut)}
+.empty b{display:block;font-family:var(--disp);font-weight:700;font-size:17px;color:var(--ink);margin-bottom:6px}
+.mini{font-size:12px;color:var(--mut)}
+.mono{font-family:var(--mono)}
+
+/* ---------- staff card ---------- */
+.scard{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:14px;position:relative}
+.scard .av{width:100%;aspect-ratio:1;border-radius:11px;object-fit:cover;background:var(--panel2);margin-bottom:10px;
+  border:1px solid var(--line2)}
+.scard .av.ph{display:grid;place-items:center;color:var(--mut2)}
+.scard b{display:block;font-size:14px;font-weight:600}
+.scard .st{margin-top:8px;display:flex;justify-content:space-between;align-items:center}
+
+/* ---------- sheet ---------- */
+.ov{position:fixed;inset:0;z-index:80;background:rgba(3,4,6,.72);display:none;align-items:flex-end;justify-content:center}
+.ov.on{display:flex}
+.sheet{width:100%;max-width:560px;background:var(--bg2);border:1px solid var(--line);border-bottom:none;
+  border-radius:20px 20px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));
+  max-height:92vh;max-height:92dvh;overflow-y:auto;animation:up .24s cubic-bezier(.2,.8,.3,1) both}
+@media(min-width:640px){.ov{align-items:center}.sheet{border-radius:18px;border-bottom:1px solid var(--line);max-height:86vh}}
+@keyframes up{from{transform:translateY(16px);opacity:.3}to{transform:none;opacity:1}}
+.sh{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:15px}
+.sh b{font-family:var(--disp);font-weight:700;font-size:17px}
+.sh span{display:block;font-size:12px;color:var(--mut);font-family:var(--mono);margin-top:2px}
+
+/* ================= KIOSK ================= */
+.kiosk{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:26px 20px;position:relative;overflow:hidden}
+.kiosk .klogo{display:flex;align-items:center;gap:10px;margin-bottom:22px}
+.kiosk .klogo b{font-family:var(--disp);font-weight:700;font-size:15px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+.kclock{font-family:var(--mono);font-size:13px;color:var(--mut2);margin-bottom:24px;letter-spacing:.04em}
+
+.scanwrap{position:relative;width:min(78vw,360px);aspect-ratio:3/4;border-radius:26px;overflow:hidden;
+  background:#000;border:1px solid var(--line2);box-shadow:0 0 0 1px rgba(47,224,201,.08),0 30px 60px -20px rgba(0,0,0,.6)}
+.scanwrap video,.scanwrap canvas,.scanwrap img.shot{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.scanwrap video{transform:scaleX(-1)}
+.corner{position:absolute;width:30px;height:30px;border-color:var(--cy);border-style:solid;opacity:.9;z-index:3}
+.corner.tl{top:12px;left:12px;border-width:3px 0 0 3px;border-radius:8px 0 0 0}
+.corner.tr{top:12px;right:12px;border-width:3px 3px 0 0;border-radius:0 8px 0 0}
+.corner.bl{bottom:12px;left:12px;border-width:0 0 3px 3px;border-radius:0 0 0 8px}
+.corner.br{bottom:12px;right:12px;border-width:0 3px 3px 0;border-radius:0 0 8px 0}
+.scanline{position:absolute;left:8%;right:8%;height:2px;background:linear-gradient(90deg,transparent,var(--cy),transparent);
+  box-shadow:0 0 14px 2px rgba(47,224,201,.8);z-index:3;animation:scan 2.6s ease-in-out infinite}
+@keyframes scan{0%{top:10%}50%{top:88%}100%{top:10%}}
+.scanstate{position:absolute;left:0;right:0;bottom:0;padding:16px 14px 14px;z-index:4;text-align:center;
+  background:linear-gradient(to top,rgba(0,0,0,.75),transparent);font-family:var(--mono);font-size:12.5px;
+  letter-spacing:.04em;color:#B9F7EC}
+.found-ring{position:absolute;inset:0;z-index:3;border:3px solid var(--grn);border-radius:26px;box-shadow:0 0 0 6px rgba(61,209,111,.18);
+  display:none}
+.found-ring.on{display:block}
+
+.resultcard{width:min(84vw,380px);margin-top:22px;text-align:center}
+.resultcard .nm{font-family:var(--disp);font-weight:700;font-size:21px;margin:14px 0 1px}
+.resultcard .rl{font-family:var(--mono);font-size:12px;color:var(--cy);letter-spacing:.04em;margin-bottom:6px}
+.resultcard .tm{font-family:var(--mono);font-size:13px;color:var(--mut)}
+.bigbtns{display:flex;gap:12px;margin-top:20px;width:min(84vw,380px)}
+.bigbtn{flex:1;padding:22px 10px;border-radius:18px;font-family:var(--disp);font-weight:700;font-size:17px;
+  display:flex;flex-direction:column;align-items:center;gap:8px;transition:transform .1s}
+.bigbtn:active{transform:scale(.96)}
+.bigbtn svg{width:30px;height:30px;stroke:currentColor;fill:none;stroke-width:2.2}
+.bigbtn.in{background:linear-gradient(160deg,#3DD16F,#1F9E52);color:#042B14}
+.bigbtn.out{background:linear-gradient(160deg,#FF5A5F,#C62E33);color:#2B0607}
+
+.kiosklinks{margin-top:26px;display:flex;gap:10px}
+.klink{font-family:var(--mono);font-size:11.5px;color:var(--mut);border:1px solid var(--line);background:var(--panel);
+  padding:9px 14px;border-radius:100px}
+.klink:active{background:var(--panel2)}
+
+.flash{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;flex-direction:column;
+  background:rgba(4,6,9,.94);gap:14px}
+.flash.on{display:flex}
+.flash .ic{width:84px;height:84px;border-radius:50%;display:grid;place-items:center}
+.flash .ic svg{width:42px;height:42px;stroke:#04110E;fill:none;stroke-width:3}
+.flash b{font-family:var(--disp);font-weight:700;font-size:19px}
+.flash span{font-family:var(--mono);font-size:12.5px;color:var(--mut)}
+
+.pickbox{width:min(90vw,420px)}
+.picklist{max-height:50vh;overflow-y:auto;margin-top:12px}
+.pickrow{display:flex;align-items:center;gap:12px;padding:11px 8px;border-radius:11px}
+.pickrow:active{background:var(--panel2)}
+.pickrow img{width:40px;height:40px;border-radius:9px;object-fit:cover;background:var(--panel2);flex:none}
+.pickrow b{font-size:14px;font-weight:600}
+
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="app" id="shellApp" style="display:none">
+<header>
+  <div class="hb">
+    <div class="logo" onclick="devTapLogo()"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></div>
+    <div class="htitle"><b>FACE GUARD</b><span id="orgTag">zhaksylyk</span></div>
+    <div class="hstat"><span class="dot" id="syncDot" style="background:var(--mut2)"></span><span id="syncTxt">—</span></div>
+  </div>
+  <nav class="tabs" id="tabs"></nav>
+</header>
+<main>
+  <section class="page" id="p-kiosk"></section>
+  <section class="page" id="p-staff"></section>
+  <section class="page" id="p-sched"></section>
+  <section class="page" id="p-log"></section>
+  <section class="page" id="p-settings"></section>
+</main>
+</div>
+
+<div class="ov" id="ov" onclick="if(event.target===this&&!LOCK)closeSheet()"><div class="sheet" id="sheet"></div></div>
+<div class="flash" id="flash"></div>
+
+<script>
+/* ============================================================
+   FACE GUARD — учёт присутствия по лицу
+   Отдельный продукт поверх общей базы Supabase с системой «Жаксылык»
+   ============================================================ */
+
+const CFG_DEFAULT = { startHour:9, startMin:0, graceMin:15, matchThreshold:0.52, wifiIP:'', wifiIPs:[] };
+function normCfgWifi(cfg){
+  if(!cfg) return cfg;
+  if(!Array.isArray(cfg.wifiIPs)) cfg.wifiIPs=[];
+  if(cfg.wifiIP && !cfg.wifiIPs.includes(cfg.wifiIP)) cfg.wifiIPs.push(cfg.wifiIP);
+  return cfg;
+}
+const SCHED_DAYS = ['Дс','Сс','Ср','Бс','Жм','Сн','Жс'];
+function dayIdxOf(k){ const d=new Date(k+'T00:00:00'); return (d.getDay()+6)%7; }
+/* Кесте тек Баптаулар → «Жұмыс кестесі» арқылы қойылады.
+   15 мин және одан көп кеш келу — кешігу; аяқталуынан 10 мин бұрын кетуге болады, одан ертерек — ерте кету. */
+const LATE_MIN=15, EARLY_MIN=10;
+/* Кесте: s.sched[0..6] — тұрақты (әр апта); s.sched.w['ДҮЙСЕНБІ-КҮНІ'] — нақты аптаға бөлек кесте.
+   Аптаға бөлек кесте болса — сол апта тек соны қолданады. */
+function weekMon(k){ const d=new Date(k+'T00:00:00'); d.setDate(d.getDate()-((d.getDay()+6)%7));
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function weekSched(s,k){ const w=s&&s.sched&&s.sched.w; return (w&&w[weekMon(k)])||null; }
+function hasSched(s){ const sc=s&&s.sched; if(!sc) return false;
+  return [0,1,2,3,4,5,6].some(i=>sc[i]&&sc[i].start) || Object.values(sc.w||{}).some(x=>Object.values(x||{}).some(v=>v&&v.start)); }
+function schedFor(sid,k){
+  const s=DB.staff.find(x=>x.id===sid); if(!s||!s.sched) return null;
+  const src=weekSched(s,k)||s.sched;
+  const sch=src[dayIdxOf(k)];
+  return (sch&&sch.start)?sch:null;
+}
+function hm2m(t){ const[h,m]=t.split(':').map(Number); return h*60+m; }
+/* Біреудің орнына шықса (әкімші «орнына шықты» деп белгілесе) — сол адамның кестесімен тексеріледі */
+function replacedOf(sid,k){ const d=(DB.days||{})[k]||{}; return Object.keys(d).find(x=>x!==sid&&d[x]&&d[x].subBy===sid)||null; }
+function isLate(sid,k,inHM){
+  let sch=schedFor(sid,k);
+  if(!sch){ const o=replacedOf(sid,k); if(o) sch=schedFor(o,k); }
+  if(!sch||!inHM) return false;
+  return hm2m(inHM) >= hm2m(sch.start)+LATE_MIN;
+}
+function isEarly(sid,k,outHM){
+  const sch=schedFor(sid,k); if(!sch||!sch.end||!outHM) return false;
+  const st=hm2m(sch.start); let en=hm2m(sch.end), o=hm2m(outHM);
+  if(en<=st) en+=1440;          // түнгі ауысым (мыс. 18:00–02:00)
+  if(o<st-120) o+=1440;
+  return o < en-EARLY_MIN;
+}
+
+const DB = {"staff":[],"days":{},"cfg":{"startHour":9,"startMin":0,"graceMin":15,"matchThreshold":0.33}};
+let tab='staff';
+let modelsReady=false, stream=null, scanTimer=null, lastSeenId=null, stableCount=0;
+let pendingMatch=null; // {id,name,shotDataUrl}
+
+const pad2=n=>String(n).padStart(2,'0');
+const todayKey=()=>{const d=new Date();return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;};
+const nowHM=()=>{const d=new Date();return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;};
+const fmtHM=iso=>iso||'—';
+const minsOf=t=>{if(!t)return null;const[h,m]=t.split(':').map(Number);return h*60+m;};
+const fmtHours=h=>h==null?'—':(Math.round(h*100)/100).toFixed(2).replace('.',',');
+function dayOf(k){ if(!DB.days[k]) DB.days[k]={}; return DB.days[k]; }
+function recOf(k,sid){ const d=dayOf(k); if(!d[sid]) d[sid]={in:null,out:null,late:false,hoursAuto:null,hoursFinal:null,overridden:false,reason:''}; return d[sid]; }
+
+/* ================= ХРАНЕНИЕ ================= */
+const KEY='faceguard_v1';
+let storeOK=true;
+/* BKEY — бұлтпен соңғы келісілген нұсқа, QKEY — интернетсіз жазылған, әлі жіберілмеген белгілер.
+   Екеуі де телефонда сақталады: бетті жауып қайта ашса да өзгерістер жоғалмайды. */
+const BKEY='fg_base_v1', QKEY='fg_dayq_v1';
+let DAYQ=(()=>{ try{ const q=JSON.parse(localStorage.getItem(QKEY)||'[]'); return Array.isArray(q)?q:[]; }catch(e){ return []; } })();
+function saveQ(){ try{ localStorage.setItem(QKEY,JSON.stringify(DAYQ)); }catch(e){} }
+function saveLocal(){
+  try{ localStorage.setItem(KEY,JSON.stringify(DB)); if(CLOUD.base!=null) localStorage.setItem(BKEY,CLOUD.base); else localStorage.removeItem(BKEY); }
+  catch(e){ storeOK=false; try{ localStorage.removeItem(BKEY); }catch(_){} } }
+function save(){ saveLocal(); cloudQueue(); }
+function loadBase(){ try{ const b=localStorage.getItem(BKEY); if(b&&JSON.parse(b).staff){ CLOUD.base=b; CLOUD.baseSaved=true; } }catch(e){} }
+const allSent=()=>!cloudOn()||(CLOUD.base!=null&&!coreDirty()&&!DAYQ.length);
+function load(){ try{const r=localStorage.getItem(KEY); if(!r)return false; const o=JSON.parse(r);
+  if(o&&o.staff&&o.days){ DB.staff=o.staff; DB.days=o.days; DB.cfg=normCfgWifi(Object.assign({...CFG_DEFAULT},o.cfg||{})); return true; } }
+  catch(e){storeOK=false;} return false; }
+
+/* ================= ОБЛАКО (тот же Supabase-проект, своя таблица) ================= */
+const SUPABASE_URL = "https://iurclpqmjnrzmyhspzcr.supabase.co";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml1cmNscHFtam5yem15aHNwemNyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg5NDE1ODksImV4cCI6MjEwNDUxNzU4OX0.GBmcKXVlYh8nri2-20XrwlRh93BxLUXrXiSc8IH4ISc";
+const CLOUD={revCore:0,revPhotos:0,applying:false,timerCore:null,timerPhotos:null,state:'off'};
+function stripPhotos(arr){ return (arr||[]).map(s=>({id:s.id,name:s.name,role:s.role||'',descriptor:s.descriptor,active:s.active!==false,sched:s.sched||null})); }
+function photosMap(){ const m={}; for(const s of DB.staff){ if(s.photo||s.lastPhoto) m[s.id]={photo:s.photo||null,lastPhoto:s.lastPhoto||null}; } return m; }
+function mergeCoreIntoStaff(coreStaff){
+  const byId={}; for(const s of DB.staff) byId[s.id]={photo:s.photo||null,lastPhoto:s.lastPhoto||null};
+  DB.staff=(coreStaff||[]).map(s=>({...s, photo:(byId[s.id]&&byId[s.id].photo)||null, lastPhoto:(byId[s.id]&&byId[s.id].lastPhoto)||null}));
+}
+function mergePhotosIntoStaff(map){
+  for(const s of DB.staff){ const p=map&&map[s.id]; if(p){ if(p.photo) s.photo=p.photo; if(p.lastPhoto) s.lastPhoto=p.lastPhoto; } }
+}
+const AKEY='fg_auth_v1';
+const AUTH={token:'',refresh:'',email:'',exp:0};
+function authLoad(){ try{Object.assign(AUTH,JSON.parse(localStorage.getItem(AKEY)||'{}'));}catch(e){} }
+function authSave(){ try{localStorage.setItem(AKEY,JSON.stringify(AUTH));}catch(e){} }
+function authClear(){ AUTH.token='';AUTH.refresh='';AUTH.email='';AUTH.exp=0; try{localStorage.removeItem(AKEY);}catch(e){} }
+const H=()=>({apikey:SUPABASE_KEY,Authorization:'Bearer '+(AUTH.token||SUPABASE_KEY),'Content-Type':'application/json'});
+async function signIn(email,pass){
+  const r=await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`,{method:'POST',
+    headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password:pass})});
+  const a=await r.json();
+  if(!r.ok) throw new Error(a.error_description||a.msg||'Не удалось войти');
+  AUTH.token=a.access_token; AUTH.refresh=a.refresh_token; AUTH.email=email;
+  AUTH.exp=Date.now()+(a.expires_in||3600)*1000; authSave(); return true;
+}
+async function refreshToken(){
+  if(!AUTH.refresh) return false;
+  try{ const r=await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`,{method:'POST',
+      headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:AUTH.refresh})});
+    const a=await r.json(); if(!r.ok)return false;
+    AUTH.token=a.access_token; AUTH.refresh=a.refresh_token; AUTH.exp=Date.now()+(a.expires_in||3600)*1000; authSave(); return true;
+  }catch(e){ return false; }
+}
+async function ensureToken(){ if(!AUTH.token)return false; if(Date.now()>AUTH.exp-60000) return await refreshToken(); return true; }
+function cloudOn(){ return !!(SUPABASE_URL && SUPABASE_KEY); }
+function syncBadge(){
+  const dot=document.getElementById('syncDot'), txt=document.getElementById('syncTxt'); if(!dot)return;
+  const m={off:['var(--mut2)','локально'],ok:['var(--grn)','синхрон.'],sync:['var(--amb)','отправка'],err:['var(--red)','нет связи']};
+  const[c,t]=m[CLOUD.state]||m.off; dot.style.background=c; txt.textContent=t;
+}
+async function cloudPull(kind){
+  if(!cloudOn())return;
+  if(!await ensureToken()){ CLOUD.state='err'; syncBadge(); return; }
+  try{
+    if(kind!=='photos'){
+      const r=await fetch(`${SUPABASE_URL}/rest/v1/faceguard_state?id=eq.1&select=rev,data`,{headers:H()});
+      if(!r.ok) throw 0;
+      let a=await r.json();
+      if(a.length&&DAYQ.length&&await flushDays((a[0].data||{}).days||{})){
+        const rr=await fetch(`${SUPABASE_URL}/rest/v1/faceguard_state?id=eq.1&select=rev,data`,{headers:H()}); if(!rr.ok) throw 0; a=await rr.json(); }
+      if(!a.length){ await cloudPushFull(); }
+      else if(a[0].rev>CLOUD.revCore && pushP){ /* жіберіліп жатыр — келесі айналымда алынады */ }
+      else if((CLOUD.ready||CLOUD.baseSaved) && coreDirty()){ CLOUD.ready=true; if(await cloudPushCore()) autoRender(); return; } // жіберілмеген өзгеріс бар — бұлтпен біріктіріп жіберу
+      else if(a[0].rev>CLOUD.revCore){ CLOUD.applying=true;
+        const o=a[0].data||{};
+        if(!CLOUD.ready && !CLOUD.rescued && !CLOUD.baseSaved){ CLOUD.rescued=true; await rescueLocal(o); }
+        mergeCoreIntoStaff(o.staff||[]); DB.days=o.days||{}; applyQ(); DB.cfg=normCfgWifi(Object.assign({...CFG_DEFAULT},o.cfg||{}));
+        CLOUD.revCore=a[0].rev; CLOUD.base=coreStr(); try{ autoRender(); }finally{ CLOUD.applying=false; } }
+      CLOUD.ready=true;
+    }
+    if(kind!=='core'){
+      const r2=await fetch(`${SUPABASE_URL}/rest/v1/faceguard_state?id=eq.2&select=rev,data`,{headers:H()});
+      if(r2.ok){ const a2=await r2.json(); CLOUD.readyPhotos=true;
+        if(!a2.length){ await cloudPushPhotos(); }
+        else if(CLOUD.basePh!=null && JSON.stringify(photosMap())!==CLOUD.basePh){ cloudPushPhotos(); }
+        else if(a2[0].rev>CLOUD.revPhotos){ CLOUD.applying=true;
+          mergePhotosIntoStaff((a2[0].data||{}).photos||{});
+          CLOUD.revPhotos=a2[0].rev; CLOUD.basePh=JSON.stringify(photosMap()); try{ autoRender(); }finally{ CLOUD.applying=false; } }
+      }
+    }
+    CLOUD.state='ok'; syncBadge();
+  }catch(e){ CLOUD.state='err'; syncBadge(); }
+}
+/* Сотрудники мен баптаулар ғана жіберіледі — белгілерге (days) тиіспейді,
+   сондықтан телефоннан келген белгі ешқашан өшпейді. */
+async function rpcFG(fn,args){
+  const r=await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`,{method:'POST',headers:H(),body:JSON.stringify(args)});
+  if(!r.ok) throw new Error(fn+' '+r.status);
+  return r.json();
+}
+/* CLOUD.base — бұлтпен соңғы келісілген нұсқа. Өзгеріс болмаса ештеңе жіберілмейді: әйтпесе ескі беті ашық
+   тұрған телефон басқа телефоннан қосылған адамды өшіріп жіберетін. */
+function coreStr(){ return JSON.stringify({staff:stripPhotos(DB.staff),cfg:DB.cfg}); }
+function coreDirty(){ return CLOUD.base!=null && coreStr()!==CLOUD.base; }
+/* Үш жақты біріктіру: әр адам бойынша осы телефондағы өзгеріс қалады, басқа телефондікі де жоғалмайды */
+function mergeStaff3(base,mine,srv){
+  const ix=a=>new Map((a||[]).map(x=>[x.id,x])), B=ix(base), M=ix(mine), S=ix(srv), out=[];
+  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  for(const s of S.values()){
+    const m=M.get(s.id), b=B.get(s.id);
+    if(!m){ if(!b) out.push(s); continue; }
+    out.push(b&&same(m,b)?s:m);
+  }
+  for(const m of M.values()) if(!S.has(m.id)&&!B.has(m.id)) out.push(m);
+  return out;
+}
+let pushP=null;
+function cloudPushCore(){ if(!pushP) pushP=pushCoreNow().finally(()=>{ pushP=null; }); return pushP; }
+async function pushCoreNow(){
+  if(!cloudOn()||CLOUD.applying||!CLOUD.ready) return false;
+  if(CLOUD.base!=null && !coreDirty()) return true;
+  let ok=false;
+  try{
+    if(!await ensureToken()) throw 0;
+    CLOUD.state='sync'; syncBadge();
+    for(let n=0;n<5&&!ok;n++){ // басқа телефон дәл осы сәтте жазса — қайта біріктіріп, қайта жібереміз
+      const r=await fetch(`${SUPABASE_URL}/rest/v1/faceguard_state?id=eq.1&select=rev,data`,{headers:H()});
+      if(!r.ok) throw 0;
+      const a=await r.json(); if(!a.length) throw 0;
+      if(CLOUD.base!=null && a[0].rev!==CLOUD.revCore){
+        const o=a[0].data||{}, b=JSON.parse(CLOUD.base);
+        const st=mergeStaff3(b.staff,JSON.parse(JSON.stringify(stripPhotos(DB.staff))),stripPhotos(o.staff));
+        const srvCfg=normCfgWifi(Object.assign({...CFG_DEFAULT},o.cfg||{}));
+        if(JSON.stringify(DB.cfg)===JSON.stringify(b.cfg)) DB.cfg=srvCfg;
+        mergeCoreIntoStaff(st); DB.days=o.days||{}; applyQ();
+        CLOUD.base=JSON.stringify({staff:stripPhotos(o.staff),cfg:srvCfg}); CLOUD.revCore=a[0].rev;
+        if(!coreDirty()){ ok=true; break; }
+      }
+      const sent=coreStr(), p=JSON.parse(sent);
+      const rev=await rpcFG('fg_put_meta_v2',{p_staff:p.staff,p_cfg:p.cfg,p_rev:a[0].rev});
+      if(typeof rev==='number' && rev>0){ CLOUD.revCore=rev; CLOUD.base=sent; ok=true; }
+    }
+    if(!ok) throw 0;
+    CLOUD.state='ok'; CLOUD.warned=false; saveLocal();
+  }catch(e){ CLOUD.state='err'; saveLocal();
+    if(coreDirty()&&!CLOUD.warned){ CLOUD.warned=true; alert('Интернет жоқ. Өзгеріс осы телефонда сақталды — интернет қосылғанда өзі жіберіледі.'); } }
+  syncBadge();
+  return ok;
+}
+/* ҚАЛПЫНА КЕЛТІРУ: бұлтты қолданбас бұрын, осы құрылғыда сақталған белгілер,
+   Wi-Fi және кестелер бұлтта жоқ болса — оларды бұлтқа қайтарады. Ештеңені қайта жазбайды, тек жетіспегенін қосады. */
+async function rescueLocal(o){
+  try{
+    const sd=o.days||{}, ld=DB.days||{};
+    const add={}; let n=0;
+    for(const k in ld){ const day=ld[k]||{}; for(const sid in day){
+      if(day[sid] && !(sd[k]&&sd[k][sid])){ (add[k]=add[k]||{})[sid]=day[sid]; n++; } } }
+    const lcfg=DB.cfg||{}, scfg=Object.assign({},o.cfg||{});
+    const needWifi=(!Array.isArray(scfg.wifiIPs)||!scfg.wifiIPs.length) && Array.isArray(lcfg.wifiIPs) && lcfg.wifiIPs.length>0;
+    const schedById={}; for(const s of DB.staff||[]) if(s.sched) schedById[s.id]=s.sched;
+    const needSched=(o.staff||[]).some(s=>!s.sched&&schedById[s.id]);
+    if(!n && !needWifi && !needSched) return;
+    try{ localStorage.setItem('faceguard_rescue_'+Date.now(), JSON.stringify({days:ld,cfg:lcfg,sched:schedById})); }catch(e){}
+    if(!await ensureToken()) return;
+    if(n){ await rpcFG('fg_merge_days',{p_days:add});
+      for(const k in add){ sd[k]=Object.assign(sd[k]||{}, add[k]); } o.days=sd; }
+    if(needWifi||needSched){
+      if(needWifi){ scfg.wifiIPs=[...lcfg.wifiIPs]; }
+      if(needSched) o.staff=(o.staff||[]).map(s=>(!s.sched&&schedById[s.id])?{...s,sched:schedById[s.id]}:s);
+      o.cfg=scfg;
+      await rpcFG('fg_put_meta',{p_staff:o.staff||[],p_cfg:scfg});
+    }
+    alert(`Бұлтта жоқ деректер осы құрылғыдан қалпына келтірілді:\n• белгілер: ${n}${needWifi?'\n• Wi-Fi: '+lcfg.wifiIPs.join(', '):''}${needSched?'\n• кестелер':''}`);
+  }catch(e){ console.error('rescue failed',e); }
+}
+/* Бір күнгі бір белгіні жазу/өшіру (rec=null — өшіру) */
+async function cloudPutDay(k,sid,rec){
+  if(!cloudOn()) return;
+  const item={k,sid,rec:rec?JSON.parse(JSON.stringify(rec)):null};
+  try{
+    if(!await ensureToken()) throw 0;
+    await rpcFG('fg_put_day',{p_day:k,p_sid:sid,p_rec:item.rec});
+    DAYQ=DAYQ.filter(x=>!(x.k===k&&x.sid===sid)); saveQ();
+    CLOUD.state='ok';
+  }catch(e){ CLOUD.state='err';
+    DAYQ=DAYQ.filter(x=>!(x.k===k&&x.sid===sid)); DAYQ.push(item); saveQ();
+    if(!CLOUD.warned){ CLOUD.warned=true; alert('Интернет жоқ. Жазба осы телефонда сақталды — интернет қосылғанда өзі жіберіледі.'); } }
+  syncBadge();
+}
+function applyQ(){ for(const x of DAYQ){ const d=dayOf(x.k); if(x.rec) d[x.sid]=JSON.parse(JSON.stringify(x.rec)); else delete d[x.sid]; } }
+/* Жіберілмеген белгілерді жіберу. Сол арада адам өзі Face ID-де белгіленсе — келген уақыты сақталады */
+async function flushDays(srvDays){
+  let n=0;
+  for(const x of DAYQ.slice()){
+    const cur=(srvDays[x.k]||{})[x.sid], rec=x.rec?Object.assign({},x.rec):null;
+    if(rec&&!rec.in&&cur&&cur.in){ rec.in=cur.in; rec.late=!!cur.late; }
+    try{ await rpcFG('fg_put_day',{p_day:x.k,p_sid:x.sid,p_rec:rec}); }
+    catch(e){ if(!/ 400$/.test(String(e.message))) throw e; }
+    DAYQ=DAYQ.filter(y=>y!==x); saveQ(); n++;
+  }
+  if(n) CLOUD.warned=false;
+  return n;
+}/* Бүкіл базаны толық жазу — тек бос бұлтқа, файлдан жүктеу және «барлығын жою» үшін */
+async function cloudPushFull(){
+  if(!cloudOn()) return;
+  if(!await ensureToken()){ CLOUD.state='err'; syncBadge(); return; }
+  try{
+    const r=await fetch(`${SUPABASE_URL}/rest/v1/faceguard_state?on_conflict=id`,{method:'POST',
+      headers:{...H(),Prefer:'resolution=merge-duplicates,return=representation'},
+      body:JSON.stringify({id:1,rev:CLOUD.revCore+1,data:{staff:stripPhotos(DB.staff),days:DB.days,cfg:DB.cfg},who:AUTH.email||'kiosk',updated_at:new Date().toISOString()})});
+    if(!r.ok) throw 0;
+    const a=await r.json(); if(a&&a[0]) CLOUD.revCore=a[0].rev;
+    CLOUD.state='ok'; CLOUD.ready=true; CLOUD.base=coreStr();
+  }catch(e){ CLOUD.state='err'; }
+  syncBadge();
+}
+async function cloudPushPhotos(){
+  if(!cloudOn()||CLOUD.applying||!CLOUD.readyPhotos) return;
+  if(!await ensureToken()){ CLOUD.state='err'; syncBadge(); return; }
+  const mine=photosMap(), mineStr=JSON.stringify(mine);
+  if(CLOUD.basePh!=null && mineStr===CLOUD.basePh) return; // өзгеріс жоқ
+  try{
+    // басқа телефоннан қосылған фотолар жоғалмауы үшін алдымен бұлттағысымен біріктіреміз
+    const g=await fetch(`${SUPABASE_URL}/rest/v1/faceguard_state?id=eq.2&select=rev,data`,{headers:H()});
+    if(!g.ok) throw 0;
+    const ga=await g.json(), b=CLOUD.basePh?JSON.parse(CLOUD.basePh):{}, all=Object.assign({},ga.length?((ga[0].data||{}).photos||{}):{});
+    for(const id in mine) if(!all[id]||JSON.stringify(mine[id])!==JSON.stringify(b[id])) all[id]=mine[id];
+    for(const id in b) if(!mine[id]&&!DB.staff.some(s=>s.id===id)) delete all[id];
+    if(ga.length) CLOUD.revPhotos=Math.max(CLOUD.revPhotos,ga[0].rev);
+    const r=await fetch(`${SUPABASE_URL}/rest/v1/faceguard_state?on_conflict=id`,{method:'POST',
+      headers:{...H(),Prefer:'resolution=merge-duplicates,return=representation'},
+      body:JSON.stringify({id:2,rev:CLOUD.revPhotos+1,data:{photos:all},who:AUTH.email||'kiosk',updated_at:new Date().toISOString()})});
+    if(!r.ok) throw 0;
+    const a=await r.json(); if(a&&a[0]) CLOUD.revPhotos=a[0].rev; mergePhotosIntoStaff(all); CLOUD.basePh=JSON.stringify(photosMap());
+  }catch(e){ /* фото потом досинхронизируются */ }
+}
+const SEED_KEY='fg_seeded_v3';
+/* Бұрын жаңа құрылғыда файлға салынған ескі базаны бұлтқа жазып, нақты белгілерді өшіріп жіберуі мүмкін еді.
+   Енді бұлт бос болса ғана толтырылады (cloudPull ішінде). */
+async function seedCloudIfNeeded(){ return false; }
+let pushCoreT=null, pushPhotosT=null;
+function cloudQueue(){
+  if(!cloudOn()||CLOUD.applying)return;
+  clearTimeout(pushCoreT); pushCoreT=setTimeout(cloudPushCore,700);
+  clearTimeout(pushPhotosT); pushPhotosT=setTimeout(cloudPushPhotos,8000);
+}
+function cloudStart(){
+  if(!cloudOn()){ CLOUD.state='off'; syncBadge(); return; }
+  authLoad();
+  if(!AUTH.token){ CLOUD.state='err'; syncBadge(); loginScreen(); return; }
+  seedCloudIfNeeded().then(()=>{ cloudPull('core'); cloudPull('photos'); });
+  clearInterval(CLOUD.timerCore); CLOUD.timerCore=setInterval(()=>cloudPull('core'),10000);
+  clearInterval(CLOUD.timerPhotos); CLOUD.timerPhotos=setInterval(()=>cloudPull('photos'),60000);
+}
+let LOCK=false;
+function loginScreen(){
+  LOCK=true;
+  document.getElementById('shellApp').style.display='none';
+  sheet(`<div style="text-align:center;margin-bottom:20px">
+      <div style="width:60px;height:60px;border-radius:16px;margin:0 auto 14px;background:linear-gradient(145deg,var(--cy),var(--cy-d));
+        display:grid;place-items:center;box-shadow:0 0 0 1px rgba(47,224,201,.3),0 0 22px rgba(47,224,201,.3)">
+        <svg viewBox="0 0 24 24" style="width:30px;height:30px;stroke:#04110E;fill:none;stroke-width:2.1">
+          <path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></div>
+      <div style="font-family:var(--disp);font-weight:700;font-size:19px;letter-spacing:.04em">FACE GUARD</div>
+      <div class="mini mono" style="margin-top:3px">вход в систему</div></div>
+    <label class="f"><span>Почта</span><input id="lgE" type="email" placeholder="kiosk@zhaksylyk.kz"></label>
+    <label class="f"><span>Пароль</span><input id="lgP" type="password"></label>
+    <div class="note err" id="lgErr" style="display:none"></div>
+    <button class="btn" id="lgB" onclick="doLogin()">Войти</button>`);
+  document.getElementById('ov').classList.add('on');
+}
+async function doLogin(){
+  const e=document.getElementById('lgE').value.trim(), p=document.getElementById('lgP').value;
+  const err=document.getElementById('lgErr'), btn=document.getElementById('lgB');
+  if(!e||!p){ err.textContent='Введите почту и пароль'; err.style.display='block'; return; }
+  btn.disabled=true; btn.textContent='Вхожу…';
+  try{ await signIn(e,p); LOCK=false; closeSheet(); document.getElementById('shellApp').style.display='flex';
+    await seedCloudIfNeeded();
+    await cloudPull('core'); await cloudPull('photos');
+    clearInterval(CLOUD.timerCore); CLOUD.timerCore=setInterval(()=>cloudPull('core'),10000);
+    clearInterval(CLOUD.timerPhotos); CLOUD.timerPhotos=setInterval(()=>cloudPull('photos'),60000);
+    boot2(); }
+  catch(ex){ err.textContent=String(ex.message||ex); err.style.display='block'; btn.disabled=false; btn.textContent='Войти'; }
+}
+function logout(){
+  if(!allSent()&&!confirm('Әлі жіберілмеген өзгерістер бар. Сонда да шығу керек пе?')) return;
+  authClear(); CLOUD.state='err'; loginScreen(); }
+
+/* ================= НАВИГАЦИЯ ================= */
+const IC={
+ kiosk:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="12" cy="11" r="3"/><path d="M8 20l.5-2h7l.5 2"/>',
+ staff:'<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.3"/><path d="M15.2 13c2.7.3 4.8 2.5 4.8 5.3"/>',
+ log:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/>',
+ sched:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M12 13v4M10 15h4"/>',
+ settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.6V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1-1.6 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.6-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.6-1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.9.3h0a1.7 1.7 0 001-1.6V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.6 1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.9v0a1.7 1.7 0 001.6 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.6 1z"/>'};
+const TABS=[['staff','Қызметкерлер'],['sched','Кесте'],['log','Күнделік'],['settings','Баптаулар']];
+function drawNav(){
+  document.getElementById('tabs').innerHTML=TABS.map(([k,t])=>
+    `<button class="${tab===k?'on':''}" onclick="go('${k}')"><svg viewBox="0 0 24 24">${IC[k]}</svg>${t}</button>`).join('');
+}
+function go(k){ tab=k; drawNav(); document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+  document.getElementById('p-'+k).classList.add('on'); render();
+  stopScan();
+  window.scrollTo(0,0); }
+/* Бетте бірдеңе жазылып жатса, бұлттан келген жаңарту экранды қайта салмайды — әйтпесе жазылғаны өшіп қалады */
+let TYPED=false;
+document.addEventListener('input',e=>{ if(e.target.closest&&e.target.closest('.page')) TYPED=true; });
+function autoRender(){ if(TYPED){ save(); return; } render(); }
+function render(){ TYPED=false; save();
+  ({kiosk:vKiosk,staff:vStaff,sched:vSched,log:vLog,settings:vSettings})[tab](); }
+
+/* ================= KIOSK ================= */
+function vKiosk(){
+  document.getElementById('p-kiosk').innerHTML = `
+    <div class="kiosk">
+      <div class="klogo">
+        <svg viewBox="0 0 24 24" style="width:18px;height:18px;stroke:var(--cy);fill:none;stroke-width:2">
+          <path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6l7-3z"/></svg>
+        <b>FACE GUARD · СКАНЕР</b>
+      </div>
+      <div class="kclock" id="kClock">--:--:--</div>
+      <div class="scanwrap" id="scanWrap">
+        <video id="vid" autoplay muted playsinline></video>
+        <canvas id="shot" style="display:none"></canvas>
+        <img id="shotImg" class="shot" style="display:none">
+        <div class="corner tl"></div><div class="corner tr"></div><div class="corner bl"></div><div class="corner br"></div>
+        <div class="scanline" id="scanline"></div>
+        <div class="found-ring" id="foundRing"></div>
+        <div class="scanstate" id="scanState">камера запускается…</div>
+      </div>
+      <div id="resultZone"></div>
+      <div class="kiosklinks">
+        <button class="klink" onclick="openPicker()">Тізімнен таңдау</button>
+        <button class="klink" onclick="go('staff')">Басқару</button>
+      </div>
+    </div>`;
+  tickClock();
+  if(stream){ const v=document.getElementById('vid'); if(v && v.srcObject!==stream){ v.srcObject=stream; setScanState('бетіңізді көрсетіңіз…'); } }
+  else if(DB.staff.length){ startScan(); }
+}
+function tickClock(){
+  const el=document.getElementById('kClock'); if(!el) return;
+  const d=new Date();
+  el.textContent = `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+  requestAnimationFrame(()=>setTimeout(tickClock,250));
+}
+async function startScan(){
+  if(!DB.staff.length){
+    const sw=document.getElementById('scanState'); if(sw) sw.textContent='қызметкерлер қосылмаған';
+    return;
+  }
+  await ensureModels();
+  const vid=document.getElementById('vid'); if(!vid) return;
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:720}}});
+    vid.srcObject=stream;
+    setScanState('бетіңізді көрсетіңіз…');
+  }catch(e){
+    setScanState('камера қолжетімсіз');
+    document.getElementById('resultZone').innerHTML = `<div class="note err" style="max-width:360px;margin-top:16px">
+      Камераға рұқсат жоқ. Браузер баптауларынан рұқсат беріңіз, немесе
+      <button class="klink" style="margin-left:4px" onclick="openPicker()">тізімнен таңдаңыз</button>.</div>`;
+    return;
+  }
+  clearInterval(scanTimer);
+  scanTimer=setInterval(scanTick,650);
+}
+function stopScan(){
+  clearInterval(scanTimer); scanTimer=null;
+  if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; }
+}
+function setScanState(t){ const el=document.getElementById('scanState'); if(el) el.textContent=t; }
+let MODELS_LOADING=null;
+function ensureModels(){
+  if(modelsReady) return Promise.resolve();
+  if(MODELS_LOADING) return MODELS_LOADING;
+  setScanState('модельдер жүктелуде…');
+  MODELS_LOADING = Promise.all([
+    faceapi.nets.tinyFaceDetector.loadFromUri('./models'),
+    faceapi.nets.faceLandmark68Net.loadFromUri('./models'),
+    faceapi.nets.faceRecognitionNet.loadFromUri('./models'),
+  ]).then(()=>{ modelsReady=true; }).catch(e=>{ MODELS_LOADING=null; throw e; });
+  return MODELS_LOADING;
+}
+async function scanTick(){
+  if(pendingMatch) return; // уже показываем результат — не сканируем дальше
+  const vid=document.getElementById('vid'); if(!vid||vid.readyState<2) return;
+  try{
+    const det = await faceapi.detectSingleFace(vid, new faceapi.TinyFaceDetectorOptions({inputSize:224}))
+      .withFaceLandmarks().withFaceDescriptor();
+    if(!det){ stableCount=0; lastSeenId=null; setScanState('бетіңізді көрсетіңіз…'); hideRing(); return; }
+    const match = bestMatch(det.descriptor);
+    if(!match){ setScanState('танылмады — тізімнен таңдаңыз'); hideRing(); return; }
+    if(match.id===lastSeenId){ stableCount++; } else { lastSeenId=match.id; stableCount=1; }
+    setScanState(`анықталды: ${match.name}`);
+    showRing();
+    if(stableCount>=2){ confirmMatch(match.id, match.name, match.role); }
+  }catch(e){ /* кадр пропускаем молча */ }
+}
+function showRing(){ const r=document.getElementById('foundRing'); if(r) r.classList.add('on'); }
+function hideRing(){ const r=document.getElementById('foundRing'); if(r) r.classList.remove('on'); }
+function bestMatch(descriptor){
+  let best=null, bestD=999;
+  for(const s of DB.staff){
+    if(!s.descriptor) continue;
+    const d=faceapi.euclideanDistance(descriptor, s.descriptor);
+    if(d<bestD){ bestD=d; best=s; }
+  }
+  if(best && bestD<=DB.cfg.matchThreshold) return {id:best.id,name:best.name,role:best.role||'',dist:bestD};
+  return null;
+}
+function confirmMatch(id,name,role){
+  pendingMatch={id,name,role:role||''};
+  clearInterval(scanTimer);
+  const vid=document.getElementById('vid'), shotCanvas=document.getElementById('shot'), shotImg=document.getElementById('shotImg');
+  shotCanvas.width=240; shotCanvas.height=320;
+  const ctx=shotCanvas.getContext('2d');
+  ctx.translate(240,0); ctx.scale(-1,1);
+  ctx.drawImage(vid,0,0,240,320);
+  const url=shotCanvas.toDataURL('image/jpeg',0.72);
+  pendingMatch.shot=url;
+  vid.style.display='none'; shotImg.src=url; shotImg.style.display='block';
+  document.getElementById('scanline').style.display='none';
+  setScanState('расталсын ба?');
+  renderResult();
+}
+function renderResult(){
+  const d=dayOf(todayKey()), r=d[pendingMatch.id];
+  const alreadyIn = !!(r && r.in); // тек келу белгіленеді
+  document.getElementById('resultZone').innerHTML = `
+    <div class="resultcard">
+      <div class="nm">${pendingMatch.name}</div>
+      ${pendingMatch.role?`<div class="rl">${pendingMatch.role}</div>`:''}
+      <div class="tm">${alreadyIn?('бүгін келуі белгіленген: '+r.in):(nowHM()+' · келуді белгілеу')}</div>
+    </div>
+    ${alreadyIn?`<button class="btn" style="margin-top:14px" onclick="resumeScan()">Жарайды</button>`:`
+    <div class="bigbtns" style="grid-template-columns:1fr">
+      <button class="bigbtn in" onclick="markEvent('in')">
+        <svg viewBox="0 0 24 24"><path d="M9 3H5a2 2 0 00-2 2v14a2 2 0 002 2h4"/><path d="M14 17l5-5-5-5"/><path d="M19 12H9"/></svg>
+        КЕЛДІМ</button>
+    </div>`}
+    <button class="klink" style="margin-top:16px" onclick="cancelMatch()">Бұл мен емеспін</button>`;
+}
+function cancelMatch(){
+  pendingMatch=null; lastSeenId=null; stableCount=0;
+  const vid=document.getElementById('vid'), shotImg=document.getElementById('shotImg');
+  if(vid){vid.style.display='block';}
+  if(shotImg){shotImg.style.display='none';}
+  const sl=document.getElementById('scanline'); if(sl) sl.style.display='block';
+  document.getElementById('resultZone').innerHTML='';
+  hideRing();
+  clearInterval(scanTimer); scanTimer=setInterval(scanTick,650);
+}
+function markEvent(kind){
+  const sid=pendingMatch.id, k=todayKey(), r=recOf(k,sid);
+  const s=DB.staff.find(x=>x.id===sid);
+  if(s) s.lastPhoto=pendingMatch.shot;
+  if(r.in){ resumeScan(); return; } // бүгін белгіленіп қойған
+  kind='in';
+  r.in=nowHM();
+  r.late = isLate(sid,k,r.in);
+  cloudPutDay(k,sid,{...r});
+  flashResult(kind, s?s.name:'', s?s.role:'');
+  render();
+}
+function flashResult(kind,name,role){
+  const f=document.getElementById('flash');
+  const ok=kind==='in';
+  f.innerHTML = `<div class="ic" style="background:${ok?'var(--grn)':'var(--red)'}">
+      <svg viewBox="0 0 24 24">${ok?'<path d="M20 6L9 17l-5-5"/>':'<path d="M18 6L6 18M6 6l12 12"/>'}</svg></div>
+    <b>${ok?'Сәтті тіркелді — КЕЛДІ':'Сәтті тіркелді — КЕТТІ'}</b>
+    <span>${name}${role?' · '+role:''} · ${nowHM()}</span>`;
+  f.classList.add('on');
+  setTimeout(()=>{ f.classList.remove('on'); resumeScan(); },1600);
+}
+function resumeScan(){
+  pendingMatch=null; lastSeenId=null; stableCount=0;
+  const vid=document.getElementById('vid'); if(vid) vid.style.display='block';
+  const shotImg=document.getElementById('shotImg'); if(shotImg) shotImg.style.display='none';
+  const sl=document.getElementById('scanline'); if(sl) sl.style.display='block';
+  const rz=document.getElementById('resultZone'); if(rz) rz.innerHTML='';
+  hideRing(); setScanState('бетіңізді көрсетіңіз…');
+  clearInterval(scanTimer); scanTimer=setInterval(scanTick,650);
+}
+function openPicker(){
+  const active=DB.staff.slice().sort((a,b)=>a.name.localeCompare(b.name,'kk'));
+  sheet(`<div class="sh"><div><b>Тізімнен таңдау</b><span>егер камера танымаса</span></div>
+      <button class="x" onclick="closeSheet()">×</button></div>
+    <input id="pkSearch" placeholder="Іздеу…" oninput="filterPicker()" style="margin-bottom:10px">
+    <div class="picklist" id="pickList">${active.map(s=>pickRow(s)).join('')||'<div class="mini">Қызметкерлер жоқ</div>'}</div>`);
+}
+function pickRow(s){
+  return `<button class="pickrow" style="width:100%;text-align:left" onclick="pickStaff('${s.id}')">
+    ${s.photo?`<img src="${s.photo}">`:`<div style="width:40px;height:40px;border-radius:9px;background:var(--panel2)"></div>`}
+    <b>${s.name}</b>${s.role?` <span class="mini mono">${s.role}</span>`:''}</button>`;
+}
+function filterPicker(){
+  const q=document.getElementById('pkSearch').value.trim().toLowerCase();
+  const list=DB.staff.filter(s=>s.name.toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name,'kk'));
+  document.getElementById('pickList').innerHTML = list.map(pickRow).join('') || '<div class="mini">Табылмады</div>';
+}
+function pickStaff(id){
+  closeSheet();
+  const s=DB.staff.find(x=>x.id===id); if(!s) return;
+  clearInterval(scanTimer);
+  const vid=document.getElementById('vid');
+  pendingMatch={id:s.id,name:s.name,role:s.role||'',shot:s.lastPhoto||null};
+  if(vid) vid.style.display='none';
+  const shotImg=document.getElementById('shotImg');
+  if(shotImg){ if(pendingMatch.shot){shotImg.src=pendingMatch.shot; shotImg.style.display='block';} }
+  const sl=document.getElementById('scanline'); if(sl) sl.style.display='none';
+  setScanState('расталсын ба?');
+  renderResult();
+}
+
+/* ================= ҚЫЗМЕТКЕРЛЕР (СОТРУДНИКИ) ================= */
+function vStaff(){
+  document.getElementById('p-staff').innerHTML = `
+    <div class="pad">
+      <h2 class="t">Қызметкерлер</h2>
+      <p class="sub">Барлығы ${DB.staff.length} адам. Жаңа адамға 3 нәрсе керек: фото, аты-жөні, лауазымы.</p>
+      <button class="btn" onclick="addStaff()">+ Қызметкер қосу</button>
+      <div class="cols staff" style="margin-top:16px">
+        ${DB.staff.length ? DB.staff.map(s=>staffCard(s)).join('') :
+          '<div class="card"><div class="empty"><b>Тізім бос</b>Алғашқы қызметкерді қосыңыз.</div></div>'}
+      </div>
+    </div>`;
+}
+function staffCard(s){
+  const today=dayOf(todayKey())[s.id];
+  const here = today && today.in;
+  return `<div class="scard">
+    ${s.photo?`<img class="av" src="${s.photo}">`:`<div class="av ph">нет фото</div>`}
+    <b>${s.name}</b>
+    ${s.role?`<span class="mini mono">${s.role}</span>`:''}
+    <div class="st">
+      <span class="badge ${here?'b-ok':'b-dim'}">${here?'бүгін келді':'келмеді'}</span>
+      <button class="x" onclick="editStaff('${s.id}')" aria-label="Өзгерту">✎</button>
+    </div>
+  </div>`;
+}
+const ROLES=['Официант','Бармен','Кассир','Администратор','Повар','Раннер','Хостес','Курьер','Охрана'];
+const escA=x=>String(x||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function roleList(){ const m=new Map(); for(const r of [...ROLES,...DB.staff.map(s=>(s.role||'').trim())]) if(r&&!m.has(r.toLowerCase())) m.set(r.toLowerCase(),r); return [...m.values()]; }
+let stagedPhoto=null, stagedDescriptor=null, stagedN=0;
+function addStaff(id){
+  const s=id?DB.staff.find(x=>x.id===id):null, cur=s?(s.role||'').trim().toLowerCase():'';
+  stagedPhoto=null; stagedDescriptor=null; stagedN++; // алдыңғы адамның беті қалып қоймасын
+  ensureModels().catch(()=>{});
+  sheet(`<div class="sh"><div><b>${s?'Қызметкер':'Жаңа қызметкер'}</b><span>${s?'өзгерту':'3 қадам: фото · аты-жөні · лауазымы'}</span></div>
+      <button class="x" onclick="closeSheet()">×</button></div>
+    <div class="stp"><i>1</i>Фото</div>
+    <img id="stPrev" alt="" src="${s?s.photo||'':''}" style="width:130px;height:130px;border-radius:16px;object-fit:cover;
+      border:1px solid var(--line2);display:${s&&s.photo?'block':'none'};margin:0 auto 10px">
+    <div class="rowbtns">
+      <label class="btn sm" id="stCamL">Суретке түсіру<input type="file" accept="image/*" capture="environment" hidden onchange="previewStaffPhoto(this)"></label>
+      <label class="btn gh sm">Галереядан алу<input type="file" accept="image/*" hidden onchange="previewStaffPhoto(this)"></label>
+    </div>
+    <div id="stFaceNote"><div class="mini" style="margin-top:8px">Адам камераға тура қарасын, беті жарық жерде болсын, көзілдірік пен бас киімсіз.</div></div>
+    <div class="stp"><i>2</i>Аты-жөні</div>
+    <input id="stName" autocomplete="off" value="${escA(s?s.name:'')}" placeholder="Тегі Аты">
+    <div class="stp"><i>3</i>Лауазымы</div>
+    <select id="stRole" onchange="document.getElementById('stRoleOwn').style.display=this.value==='__own'?'block':'none'">
+      <option value="">— таңдаңыз —</option>
+      ${roleList().map(r=>`<option value="${escA(r)}" ${r.toLowerCase()===cur?'selected':''}>${escA(r)}</option>`).join('')}
+      <option value="__own">Басқа…</option></select>
+    <input id="stRoleOwn" style="display:none;margin-top:8px" placeholder="Лауазымын жазыңыз">
+    ${s?'':`<label class="f" style="margin:16px 0 0"><span>Бүгін жұмыста болса — сағат нешеден? (міндетті емес)</span><input type="time" id="stToday"></label>`}
+    <div id="stErr"></div>
+    <button class="btn" id="stSaveBtn" style="margin-top:16px" onclick="saveStaff('${id||''}')">${s?'Сақтау':'Қызметкерді қосу'}</button>
+    ${s?`<button class="btn gh" style="margin-top:10px;color:var(--red)" onclick="delStaff('${id}')">Жою</button>`:''}`);
+}
+function editStaff(id){ addStaff(id); }
+function loadImg(file){ return new Promise((ok,no)=>{ const u=URL.createObjectURL(file), im=new Image();
+  im.onload=()=>{ URL.revokeObjectURL(u); ok(im); }; im.onerror=()=>{ URL.revokeObjectURL(u); no(new Error('img')); }; im.src=u; }); }
+/* Бет бүкіл суреттен ізделеді (бұрын ортасынан қиылып, тік фотода бет кесіліп қалатын) */
+async function findFace(img){
+  const k=Math.min(1,960/Math.max(img.width,img.height)), c=document.createElement('canvas');
+  c.width=Math.round(img.width*k); c.height=Math.round(img.height*k); c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  for(const [inputSize,scoreThreshold] of [[416,.5],[608,.4],[224,.4],[800,.3]]){
+    const all=await faceapi.detectAllFaces(c,new faceapi.TinyFaceDetectorOptions({inputSize,scoreThreshold})).withFaceLandmarks().withFaceDescriptors();
+    if(!all.length) continue;
+    const best=all.sort((a,b)=>b.detection.box.area-a.detection.box.area)[0], b=best.detection.box;
+    const side=Math.min(Math.max(b.width,b.height)*1.9,c.width,c.height);
+    const x=Math.max(0,Math.min(c.width-side,b.x+b.width/2-side/2)), y=Math.max(0,Math.min(c.height-side,b.y+b.height*.45-side/2));
+    const p=document.createElement('canvas'); p.width=p.height=320; p.getContext('2d').drawImage(c,x,y,side,side,0,0,320,320);
+    return {photo:p.toDataURL('image/jpeg',.82),desc:Array.from(best.descriptor)};
+  }
+  return null;
+}
+async function previewStaffPhoto(inp){
+  const f=inp.files[0]; if(!f) return; inp.value='';
+  const n=++stagedN, $=x=>document.getElementById(x), btn=$('stSaveBtn');
+  stagedPhoto=null; stagedDescriptor=null; $('stErr').innerHTML='';
+  $('stFaceNote').innerHTML='<div class="note">Бет ізделуде, күте тұрыңыз…</div>'; btn.disabled=true;
+  let html;
+  try{
+    const img=await loadImg(f); await ensureModels(); await new Promise(r=>setTimeout(r,30));
+    const r=await findFace(img); if(n!==stagedN) return;
+    if(r){ stagedPhoto=r.photo; stagedDescriptor=r.desc; $('stPrev').src=r.photo; $('stPrev').style.display='block'; html='<div class="note">✓ Бет танылды</div>'; }
+    else { $('stPrev').style.display='none'; html='<div class="note warn">Суретте бет табылмады. Жақынырақ, жарық жерде, тура қарап қайта түсіріңіз.</div>'; }
+  }catch(e){ if(n!==stagedN) return;
+    html=`<div class="note err">${e&&e.message==='img'?'Бұл сурет ашылмады — «Суретке түсіру» арқылы жаңасын түсіріңіз.':'Жүктелмеді — интернетті тексеріп, суретті қайта таңдаңыз.'}</div>`; }
+  $('stFaceNote').innerHTML=html; btn.disabled=false;
+}
+async function saveStaff(id){
+  const $=x=>document.getElementById(x), name=$('stName').value.trim().replace(/\s+/g,' ');
+  const role=($('stRole').value==='__own'?$('stRoleOwn').value:$('stRole').value).trim();
+  const miss=[]; if(!id&&!stagedDescriptor) miss.push('фото'); if(!name) miss.push('аты-жөні'); if(!role) miss.push('лауазымы');
+  if(miss.length){ $('stErr').innerHTML=`<div class="note warn">Толтырылмаған: <b>${miss.join(', ')}</b></div>`; return; }
+  let sid=id;
+  if(id){
+    const s=DB.staff.find(x=>x.id===id); if(!s){ closeSheet(); return; }
+    s.name=name; s.role=role; if(stagedDescriptor){ s.photo=stagedPhoto; s.descriptor=stagedDescriptor; }
+  } else {
+    const dupN=DB.staff.find(x=>x.name.trim().toLowerCase()===name.toLowerCase());
+    const dupF=DB.staff.find(x=>x.descriptor&&x.descriptor.length===128&&faceapi.euclideanDistance(x.descriptor,stagedDescriptor)<.35);
+    const dup=dupN||dupF;
+    if(dup&&!confirm(`Бұл адам тізімде бар сияқты: ${dup.name}.\nСонда да жаңадан қосу керек пе?`)) return;
+    sid='p'+Date.now()+Math.floor(Math.random()*999);
+    DB.staff.push({id:sid,name,role,active:true,sched:null,photo:stagedPhoto,descriptor:stagedDescriptor,lastPhoto:null});
+    const st=$('stToday').value; if(st) setDaySched(sid,todayKey(),{start:st});
+  }
+  stagedPhoto=null; stagedDescriptor=null; render();
+  if(id) closeSheet();
+  await sendStaff(sid,!id);
+}
+/* «Қосылды» деп бұлтқа нақты жеткенде ғана жазылады */
+async function sendStaff(sid,isNew){
+  const s=DB.staff.find(x=>x.id===sid), nm=escA(s?s.name:'');
+  CLOUD.warned=true; // интернет жоқ болса — төмендегі терезе өзі айтады
+  if(isNew) sheet(`<div class="empty"><b>Сақталуда…</b>${nm}</div>`);
+  let ok=true;
+  if(cloudOn()){ clearTimeout(pushCoreT); if(pushP) await pushP; ok=await cloudPushCore(); if(ok) cloudPushPhotos(); }
+  if(ok){ if(isNew) sheet(`<div class="empty" style="padding:22px 6px 16px"><b>✓ ${nm} қосылды</b>Енді кафеде Wi-Fi-ға қосылып, өз телефонынан Face ID-де белгі қоя алады. Оған сілтемені жіберіңіз.</div>
+      <button class="btn" onclick="shareMy()">Сілтемені жіберу</button>
+      <button class="btn gh" style="margin-top:10px" onclick="closeSheet()">Дайын</button>`); return; }
+  sheet(`<div class="empty" style="padding:22px 6px 16px"><b>Әлі сақталған жоқ</b>${nm}: интернет жоқ. Бетті жаппаңыз, интернет қосылған соң қайта жіберіңіз.</div>
+    <button class="btn" onclick="sendStaff('${sid}',true)">Қайта жіберу</button>`);
+}
+const myUrl=()=>location.origin+location.pathname.replace(/[^\/]*$/,'')+'my.html';
+async function shareMy(){
+  const url=myUrl();
+  if(navigator.share){ try{ await navigator.share({title:'Face ID',url}); }catch(e){} return; }
+  try{ await navigator.clipboard.writeText(url); alert('Сілтеме көшірілді'); }catch(e){ prompt('Сілтеме:',url); }
+}
+function delStaff(id){
+  if(!confirm('Бұл қызметкерді жою керек пе? Барлық күнделік жазбалары қалады, бірақ атымен байланыс үзіледі. Официант болса — жалақы жүйесінде «уволен» болады.'))return;
+  DB.staff=DB.staff.filter(x=>x.id!==id);
+  closeSheet(); render();
+}
+
+/* ================= КҮНДЕЛІК (ЖУРНАЛ) ================= */
+let logDate = todayKey();
+function vLog(){
+  const d=dayOf(logDate);
+  const rows=DB.staff.map(s=>({s,r:d[s.id]||null})).sort((a,b)=>a.s.name.localeCompare(b.s.name,'kk'));
+  document.getElementById('p-log').innerHTML = `
+    <div class="pad">
+      <h2 class="t">Күнделік</h2>
+      <p class="sub">Тек келу уақыты және кешігу. Кешігу себебін немесе орнына кім шыққанын жазу үшін жолды басыңыз.</p>
+      ${(()=>{const n=DB.staff.filter(s=>s.active!==false&&!hasSched(s)).length;
+        return n?`<div class="note warn" style="margin-bottom:12px">${n} қызметкерге кесте қойылмаған — оларға кешігу есептелмейді. Баптаулар → Жұмыс кестесі.</div>`:'';})()}
+      <label class="f" style="max-width:220px"><span>Күн</span>
+        <input type="date" value="${logDate}" onchange="logDate=this.value;render()"></label>
+      ${notArrivedBlock(d)}
+      <div class="kpis">
+        <div class="kpi"><small>Келді</small><b>${rows.filter(x=>x.r&&x.r.in).length}</b></div>
+        <div class="kpi"><small>Кешікті (есептеледі)</small><b>${rows.filter(x=>x.r&&x.r.late&&!x.r.excused).length}</b></div>
+        <div class="kpi"><small>Дәлелді себеппен</small><b>${rows.filter(x=>x.r&&x.r.late&&x.r.excused).length}</b></div>
+        <div class="kpi"><small>Орнына шықты</small><b>${rows.filter(x=>x.r&&x.r.subBy).length}</b></div>
+      </div>
+      ${rows.length ? rows.map(({s,r})=>logRow(s,r)).join('') :
+        '<div class="card"><div class="empty"><b>Қызметкер жоқ</b></div></div>'}
+      <div class="card" style="margin-top:16px">
+        <h3 class="s" style="margin-top:0">Excel экспорт</h3>
+        <p class="sub" style="margin-bottom:12px">Кез келген қызметкер бойынша, кез келген кезең үшін — керек болғанда ғана, автоматты емес.</p>
+        <label class="f"><span>Қызметкер</span>
+          <select id="expStaff">
+            <option value="__all__">Барлығы (жеке парақтар)</option>
+            ${DB.staff.slice().sort((a,b)=>a.name.localeCompare(b.name,'kk')).map(s=>`<option value="${s.id}">${s.name}${s.role?' — '+s.role:''}</option>`).join('')}
+          </select>
+        </label>
+        <div class="cols two">
+          <label class="f"><span>Бастап</span><input type="date" id="expFrom" value="${logDate}"></label>
+          <label class="f"><span>Дейін</span><input type="date" id="expTo" value="${logDate}"></label>
+        </div>
+        <button class="btn" onclick="exportExcel()">Жүктеу (.xlsx)</button>
+      </div>
+    </div>`;
+}
+/* Бүгін кестеде бар, бірақ әлі келмегендер. Басталуынан 15 мин өтсе — қызыл. */
+function notArrivedBlock(d){
+  if(logDate!==todayKey())return '';
+  const now=new Date(), nowM=now.getHours()*60+now.getMinutes();
+  const list=DB.staff.filter(s=>s.active!==false).map(s=>({s,sc:schedFor(s.id,logDate)}))
+    .filter(x=>x.sc&&!(d[x.s.id]&&(d[x.s.id].in||d[x.s.id].subBy||d[x.s.id].reason)))
+    .sort((a,b)=>hm2m(a.sc.start)-hm2m(b.sc.start));
+  if(!list.length)return '';
+  return `<div class="card" style="margin-bottom:14px">
+    <h3 class="s" style="margin-top:0">Әлі келмегендер · ${list.length}</h3>
+    ${list.map(({s,sc})=>{const st=hm2m(sc.start), late=nowM>=st+LATE_MIN, soon=!late&&nowM>=st-30;
+      return `<div class="rowitem"><div class="main"><b>${s.name}</b>
+        <span>ауысым ${sc.start}${sc.end?'–'+sc.end:''}</span></div>
+        <span class="badge ${late?'b-no':(soon?'b-amb':'b-cy')} mono">${late?'кешігіп жатыр':(soon?'жақында':'күтілуде')}</span></div>`;}).join('')}
+  </div>`;
+}
+const staffName=id=>{const s=DB.staff.find(x=>x.id===id);return s?s.name:'—';};
+function logRow(s,r){
+  const has = !!r;
+  const forWho = replacedOf(s.id,logDate);
+  return `<div class="card" style="cursor:pointer" onclick="editLog('${s.id}')">
+    <div class="rowitem" style="border:none;padding:0">
+      <div class="main"><b>${s.name}</b>${s.role?` <span class="mini mono">${s.role}</span>`:''}
+        <span>${has&&r.in?('келді '+r.in):'белгі жоқ'}</span></div>
+      <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap">
+        ${has&&r.late?(r.excused?'<span class="badge b-amb">кешікті · дәлелді</span>':'<span class="badge b-no">кешікті</span>'):''}
+        ${has&&r.subBy?`<span class="badge b-cy">орнына: ${staffName(r.subBy)}</span>`:''}
+        ${has&&r.early?(r.earlyExcused?`<span class="badge b-amb">ерте кетті ${r.early} · дәлелді</span>`:`<span class="badge b-no">ерте кетті ${r.early}</span>`):''}
+        ${forWho?`<span class="badge b-cy">${staffName(forWho)} орнына</span>`:''}
+      </div>
+    </div>
+    ${has&&r.reason?`<div class="mini" style="margin-top:8px">себеп: ${r.reason}</div>`:''}
+  </div>`;
+}
+const LG_EXC='Дәлелді себеппен кешікті'; // бұл себеп таңдалса — кешігу әрқашан дәлелді
+const LG_REASONS=['Ауырды','Дәлелді себеппен кешікті','Әкімші рұқсат берді','Демалыс күні','Ауысып алды'];
+function editLog(sid){
+  const s=DB.staff.find(x=>x.id===sid), r=recOf(logDate,sid);
+  const own=r.reason&&!LG_REASONS.includes(r.reason);
+  const others=DB.staff.filter(x=>x.id!==sid).sort((a,b)=>a.name.localeCompare(b.name,'kk'));
+  sheet(`<div class="sh"><div><b>${s.name}</b><span>${logDate}</span></div>
+      <button class="x" onclick="closeSheet()">×</button></div>
+    <label class="f"><span>Келу уақыты</span><input type="time" id="lgIn" value="${r.in||''}"></label>
+    <label class="f"><span>Кешігу / келмеу себебі</span><select id="lgReasonSel" onchange="toggleReasonText()">
+      <option value="">— жоқ —</option>
+      ${LG_REASONS.map(x=>`<option value="${x}" ${r.reason===x?'selected':''}>${x}</option>`).join('')}
+      <option value="own" ${own?'selected':''}>Өз себебі…</option>
+    </select></label>
+    <div id="lgOwnWrap" style="display:${own?'block':'none'}">
+      <label class="f"><span>Себебі (өз сөзіңізбен)</span><textarea id="lgOwnText" rows="2">${own?r.reason:''}</textarea></label>
+    </div>
+    <label style="display:flex;gap:10px;align-items:center;margin:4px 0 12px;font-size:14px">
+      <input type="checkbox" id="lgExc" ${r.excused?'checked':''} style="width:20px;height:20px">
+      Себебі дәлелді — бұл кешігу жалақыда есептелмейді</label>
+    <label class="f"><span>Ерте кетті (уақыты, ерте кетпесе — бос)</span><input type="time" id="lgOut" value="${r.early||''}"></label>
+    <label style="display:flex;gap:10px;align-items:center;margin:4px 0 12px;font-size:14px">
+      <input type="checkbox" id="lgOutExc" ${r.earlyExcused?'checked':''} style="width:20px;height:20px">
+      Ерте кетуі дәлелді — жалақыда есептелмейді</label>
+    <div class="mini" style="margin:-6px 0 12px">Дәлелсіз ерте кету жалақыда бір кешігу ретінде есептеледі.</div>
+    <label class="f"><span>Орнына кім шықты (бұл адам келмесе)</span><select id="lgSub">
+      <option value="">— ешкім —</option>
+      ${others.map(o=>`<option value="${o.id}" ${r.subBy===o.id?'selected':''}>${o.name}</option>`).join('')}
+    </select></label>
+    <div class="mini" style="margin:-4px 0 10px">Орнына шыққан адам өз бетімен Face ID-де «КЕЛДІМ» басады. Кешігуі осы адамның кестесі бойынша тексеріледі.</div>
+    <div class="rowbtns" style="margin-top:6px">
+      <button class="btn" onclick="saveLog('${sid}')">Сақтау</button>
+      <button class="btn gh" onclick="clearLog('${sid}')">Тазарту</button>
+    </div>`);
+}
+function toggleReasonText(){
+  const v=document.getElementById('lgReasonSel').value;
+  document.getElementById('lgOwnWrap').style.display = v==='own' ? 'block':'none';
+  if(v===LG_EXC) document.getElementById('lgExc').checked=true;
+}
+function relate(k,id){ // орнына шыққан адамның кешігуін қайта есептеу
+  const d=dayOf(k), x=d[id]; if(!x||!x.in) return;
+  const late=isLate(id,k,x.in); if(x.late!==late){ x.late=late; cloudPutDay(k,id,{...x}); }
+}
+function saveLog(sid){
+  const r=recOf(logDate,sid), oldSub=r.subBy||null;
+  r.in=document.getElementById('lgIn').value||null;
+  const sel=document.getElementById('lgReasonSel').value;
+  r.reason = sel==='own' ? document.getElementById('lgOwnText').value.trim() : sel;
+  r.excused = document.getElementById('lgExc').checked || sel===LG_EXC;
+  r.subBy = document.getElementById('lgSub').value||null;
+  r.early = document.getElementById('lgOut').value||null;
+  r.earlyExcused = !!r.early && document.getElementById('lgOutExc').checked;
+  if(!r.early){ delete r.early; delete r.earlyExcused; }
+  r.late = isLate(sid,logDate,r.in);
+  cloudPutDay(logDate,sid,{...r});
+  if(oldSub&&oldSub!==r.subBy) relate(logDate,oldSub);
+  if(r.subBy) relate(logDate,r.subBy);
+  closeSheet(); render();
+}
+function clearLog(sid){
+  if(!confirm('Осы күнгі жазбаны тазарту керек пе?'))return;
+  delete dayOf(logDate)[sid];
+  cloudPutDay(logDate,sid,null);
+  closeSheet(); render();
+}
+
+function dateRange(fromK,toK){
+  const out=[]; let d=new Date(fromK+'T00:00:00'); const end=new Date(toK+'T00:00:00');
+  if(isNaN(d)||isNaN(end)||d>end) return out;
+  while(d<=end){ out.push(`${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`); d.setDate(d.getDate()+1); }
+  return out;
+}
+function staffSheetRows(sid, dates){
+  const s=DB.staff.find(x=>x.id===sid);
+  const rows=[['Күн','Келді','Кешікті ме','Себеп','Орнына шықты','Кімнің орнына']];
+  let lateCount=0, excCount=0;
+  dates.forEach(k=>{
+    const r=(DB.days[k]||{})[sid], fw=replacedOf(sid,k);
+    if(!r){ rows.push([k,'','','','',fw?staffName(fw):'']); return; }
+    if(r.late&&!r.excused) lateCount++;
+    if(r.late&&r.excused) excCount++;
+    rows.push([k, r.in||'', r.late?(r.excused?'иә (дәлелді)':'иә'):'жоқ', r.reason||'', r.subBy?staffName(r.subBy):'', fw?staffName(fw):'']);
+  });
+  rows.push(['','','','','','']);
+  rows.push(['Барлығы','', lateCount+' кешігу'+(excCount?` (+${excCount} дәлелді)`:''), '', '', '']);
+  return {name:s?s.name:sid, role:s?s.role:'', rows};
+}
+function safeSheetName(name, used){
+  let n=name.replace(/[\\\/\?\*\[\]:]/g,' ').trim().slice(0,28)||'Лист';
+  let base=n, i=2;
+  while(used.has(n)){ n=(base.slice(0,25)+' '+i); i++; }
+  used.add(n);
+  return n;
+}
+function exportExcel(){
+  const sid=document.getElementById('expStaff').value;
+  const from=document.getElementById('expFrom').value;
+  const to=document.getElementById('expTo').value;
+  if(!from||!to){ alert('Кезеңді таңдаңыз'); return; }
+  const dates=dateRange(from,to);
+  if(!dates.length){ alert('Дұрыс кезең таңдаңыз'); return; }
+  const wb=XLSX.utils.book_new();
+  const used=new Set();
+  const targets = sid==='__all__' ? DB.staff.map(s=>s.id) : [sid];
+  if(!targets.length){ alert('Қызметкерлер жоқ'); return; }
+  targets.forEach(id=>{
+    const {name, rows}=staffSheetRows(id, dates);
+    const ws=XLSX.utils.aoa_to_sheet(rows);
+    ws['!cols']=[{wch:12},{wch:8},{wch:14},{wch:26},{wch:22},{wch:22}];
+    XLSX.utils.book_append_sheet(wb, ws, safeSheetName(name, used));
+  });
+  const fname = (sid==='__all__'?'Barlyk_qyzmetkerler':safeSheetName((DB.staff.find(x=>x.id===sid)||{}).name||'qyzmetker',new Set()))
+    .replace(/\s+/g,'_')+`_${from}_${to}.xlsx`;
+  XLSX.writeFile(wb, fname);
+}
+
+/* ================= КЕСТЕ — КҮН БОЙЫНША =================
+   Белгілі бір күнге адам қосу / алып тастау / уақытын өзгерту. Сол аптаға бөлек кесте жасалады
+   (тұрақты кестеден көшіріледі), басқа апталар өзгермейді. Өткен күндер де өзгереді —
+   сол күнгі келгендердің кешігуі жаңа кесте бойынша қайта есептеледі. */
+let schDate=todayKey();
+const fmtDM=k=>k.slice(8,10)+'.'+k.slice(5,7);
+const SCH_KEEP_DAYS=56; // ескі апталар осыдан ары өшіріледі (saveSched-пен бірдей)
+function schMinDate(){ return addDays(weekMon(todayKey()),-SCH_KEEP_DAYS); }
+function setDaySched(sid,k,val){
+  const s=DB.staff.find(x=>x.id===sid); if(!s) return;
+  const m=weekMon(k), i=dayIdxOf(k), base=s.sched||{};
+  const w=Object.assign({},base.w||{});
+  let wk=w[m]?Object.assign({},w[m]):null;
+  if(!wk){ wk={}; for(let j=0;j<7;j++) if(base[j]&&base[j].start) wk[j]=Object.assign({},base[j]); }
+  if(val) wk[i]=val; else delete wk[i];
+  w[m]=wk;
+  const old=schMinDate(); Object.keys(w).forEach(x=>{ if(x<old) delete w[x]; });
+  s.sched=Object.assign({},base,{w});
+  recheckLate(k);
+}
+/* Кесте өзгерсе — сол күнгі барлық белгінің «кешікті» белгісін қайта есептеу */
+function recheckLate(k){
+  const d=(DB.days||{})[k]||{};
+  for(const id of Object.keys(d)){
+    const x=d[id]; if(!x||!x.in) continue;
+    const late=isLate(id,k,x.in);
+    if(!!x.late!==late){ x.late=late; cloudPutDay(k,id,Object.assign({},x)); }
+  }
+}
+function schStatus(s,k,d){
+  const r=d[s.id], fw=replacedOf(s.id,k);
+  const tags=[];
+  if(r&&r.in) tags.push(r.late?(r.excused?`<span class="badge b-amb">келді ${r.in} · кешікті, дәлелді</span>`:`<span class="badge b-no">келді ${r.in} · кешікті</span>`):`<span class="badge b-ok">келді ${r.in}</span>`);
+  if(r&&r.subBy){
+    const x=d[r.subBy], nm=staffName(r.subBy);
+    tags.push(`<span class="badge ${x&&x.in&&x.late&&!x.excused?'b-no':(x&&x.in?'b-ok':'b-cy')}">орнына ${nm} · ${x&&x.in?('келді '+x.in+(x.late?' · кешікті':'')):(k<todayKey()?'белгі жоқ':'әлі жоқ')}</span>`);
+  }
+  if(fw) tags.push(`<span class="badge b-cy">${staffName(fw)} орнына</span>`);
+  if(r&&r.reason&&!(r&&r.in)) tags.push(`<span class="badge b-amb">${r.reason}</span>`);
+  if(!tags.length) tags.push(k<todayKey()?'<span class="badge b-no">келмеді</span>':'<span class="badge b-dim">әлі жоқ</span>');
+  return tags.join(' ');
+}
+function vSched(){
+  const k=schDate, d=(DB.days||{})[k]||{}, today=todayKey();
+  const act=DB.staff.filter(s=>s.active!==false);
+  const on=act.map(s=>({s,sc:schedFor(s.id,k)})).filter(x=>x.sc)
+    .sort((a,b)=>hm2m(a.sc.start)-hm2m(b.sc.start)||a.s.name.localeCompare(b.s.name,'kk'));
+  // біреудің орнына шыққан адам сол адамның жолында көрінеді — мұнда қайталанбайды
+  const extra=act.filter(s=>!schedFor(s.id,k)&&d[s.id]&&d[s.id].in&&!(replacedOf(s.id,k)&&schedFor(replacedOf(s.id,k),k)))
+    .sort((a,b)=>String(d[a.id].in).localeCompare(String(d[b.id].in)));
+  const wd=SCHED_DAYS[dayIdxOf(k)];
+  document.getElementById('p-sched').innerHTML=`
+    <div class="pad">
+      <h2 class="t">Кесте</h2>
+      <p class="sub">Күнді таңдаңыз. Келмеген адамның орнына басқасы шықса — сол адамның астындағы «Орнына басқа адам келді» батырмасын басыңыз.</p>
+      <div class="schnav">
+        <button class="btn gh sm" aria-label="Алдыңғы күн" onclick="schGo(-1)">‹</button>
+        <input type="date" aria-label="Күн" value="${k}" min="${schMinDate()}" onchange="if(this.value){schDate=this.value;render();}">
+        <button class="btn gh sm" aria-label="Келесі күн" onclick="schGo(1)">›</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+        <div class="mini"><b>${wd}, ${fmtDM(k)}</b>${k===today?' · бүгін':''} · кестеде: ${on.length}</div>
+        ${k!==today?`<button class="btn gh sm" onclick="schDate=todayKey();render()">Бүгінге қайту</button>`:''}
+      </div>
+      <button class="btn" style="margin-bottom:14px" onclick="openDaySched('')">+ Адам қосу</button>
+      ${extra.length?`<div class="card" style="margin-bottom:14px;border-color:var(--amb)">
+        <h3 class="s" style="margin-top:0">Келді, бірақ кестеде жоқ · ${extra.length}</h3>
+        ${extra.map((s,n)=>`<div style="${n?'border-top:1px solid var(--line);padding-top:14px':''}">
+          <div class="rowitem" style="border:none;padding:0"><div class="main"><b>${s.name}</b><span>${s.role||''}</span></div></div>
+          <div class="schst">${schStatus(s,k,d)}</div></div>
+          <div class="rowbtns" style="margin:11px 0 14px">
+            <button class="btn sm" onclick="openSubFor('${s.id}')">Біреудің орнына келді</button>
+            <button class="btn gh sm" onclick="openDaySched('${s.id}')">Өз ауысымы</button>
+          </div>`).join('')}
+      </div>`:''}
+      ${on.length?on.map(({s,sc})=>`<div class="card">
+        <div class="rowitem" style="border:none;padding:0">
+          <div class="main"><b>${s.name}</b><span class="mono">${sc.start}${sc.end?'–'+sc.end:''}${s.role?' · '+s.role:''}</span></div>
+        </div>
+        <div class="schst">${schStatus(s,k,d)}</div>
+        ${!(d[s.id]&&d[s.id].in)||(d[s.id]&&d[s.id].subBy)?`<button class="btn sm" style="width:100%;margin-top:12px" onclick="openSub('${s.id}')">${d[s.id]&&d[s.id].subBy?'Орнына келген адамды өзгерту':'Орнына басқа адам келді'}</button>`:''}
+        <div class="rowbtns" style="margin-top:8px">
+          <button class="btn gh sm" onclick="openDaySched('${s.id}')">Уақытын өзгерту</button>
+          <button class="btn gh sm" style="color:var(--red)" onclick="removeDaySched('${s.id}')">Алып тастау</button>
+        </div></div>`).join('')
+      :'<div class="card"><div class="empty"><b>Бұл күнге ешкім жоқ</b>«+ Адам қосу» басыңыз.</div></div>'}
+      <div class="note" style="margin-top:14px">Мұнда тек таңдалған күн өзгереді. Әр аптаға бірдей тұрақты кесте — Баптаулар → Жұмыс кестесі.</div>
+    </div>`;
+}
+function schGo(n){ const k=addDays(schDate,n); if(k<schMinDate()) return; schDate=k; render(); }
+function openDaySched(sid){
+  const k=schDate, s=sid?DB.staff.find(x=>x.id===sid):null;
+  const cur=s?schedFor(s.id,k):null, r=s?((DB.days||{})[k]||{})[s.id]:null;
+  const cand=DB.staff.filter(x=>x.active!==false&&!schedFor(x.id,k)).sort((a,b)=>a.name.localeCompare(b.name,'kk'));
+  // кестеге жаңа қосылса: келген уақыты болса — сол сағаттың басы, болмаса бос
+  const guess=(!cur&&r&&r.in)?r.in.slice(0,2)+':00':'';
+  sheet(`<div class="sh"><div><b>${s?s.name:'Адам қосу'}</b><span>${SCHED_DAYS[dayIdxOf(k)]}, ${fmtDM(k)}</span></div>
+      <button class="x" onclick="closeSheet()">×</button></div>
+    ${s?`<input type="hidden" id="dsSid" value="${s.id}">`:`<label class="f"><span>Қызметкер</span><select id="dsSid">
+      <option value="">— таңдаңыз —</option>
+      ${cand.map(x=>{const rr=((DB.days||{})[k]||{})[x.id];return `<option value="${x.id}">${x.name}${x.role?' — '+x.role:''}${rr&&rr.in?' · келді '+rr.in:''}</option>`;}).join('')}
+    </select></label>`}
+    ${r&&r.in?`<div class="mini" style="margin:-2px 0 10px">Face ID: келді ${r.in}</div>`:''}
+    <div class="cols two">
+      <label class="f"><span>Басталуы</span><input type="time" id="dsSt" value="${cur?cur.start:guess}"></label>
+      <label class="f"><span>Аяқталуы (міндетті емес)</span><input type="time" id="dsEn" value="${cur&&cur.end?cur.end:''}"></label>
+    </div>
+    <div class="mini" style="margin:-2px 0 12px">Басталуынан ${LATE_MIN} мин және одан көп кеш келсе — кешігу.</div>
+    <div class="rowbtns">
+      <button class="btn" onclick="saveDaySched()">Сақтау</button>
+      ${cur?`<button class="btn gh" style="color:var(--red)" onclick="removeDaySched('${s.id}')">Осы күннен алып тастау</button>`:''}
+    </div>`);
+}
+function saveDaySched(){
+  const sid=document.getElementById('dsSid').value, st=document.getElementById('dsSt').value, en=document.getElementById('dsEn').value;
+  if(!sid){ alert('Қызметкерді таңдаңыз'); return; }
+  if(!st){ alert('Басталу уақытын жазыңыз'); return; }
+  setDaySched(sid,schDate,en?{start:st,end:en}:{start:st});
+  closeSheet(); render();
+}
+/* Орнына басқа адам: келмеген адамның жолынан да (openSub), келген адамнан да (openSubFor) ашылады */
+function subSheet(title,absent,sub){
+  const k=schDate, d=(DB.days||{})[k]||{}, act=DB.staff.filter(x=>x.active!==false);
+  const byName=(a,b)=>a.name.localeCompare(b.name,'kk');
+  const abs=act.filter(x=>schedFor(x.id,k)&&!(d[x.id]&&d[x.id].in)&&x.id!==sub).sort(byName);
+  const busy=x=>{const o=replacedOf(x.id,k);return o&&o!==absent;};
+  const can=act.filter(x=>x.id!==absent&&!busy(x));
+  const came=can.filter(x=>d[x.id]&&d[x.id].in&&!schedFor(x.id,k)).sort(byName);
+  const rest=can.filter(x=>!came.includes(x)).sort(byName);
+  const op=x=>`<option value="${x.id}" ${x.id===sub?'selected':''}>${x.name}${x.role?' — '+x.role:''}${d[x.id]&&d[x.id].in?' · келді '+d[x.id].in:''}</option>`;
+  const cur=absent?schedFor(absent,k):null, has=!!(absent&&d[absent]&&d[absent].subBy);
+  sheet(`<div class="sh"><div><b>${title}</b><span>${SCHED_DAYS[dayIdxOf(k)]}, ${fmtDM(k)}</span></div>
+      <button class="x" onclick="closeSheet()">×</button></div>
+    ${absent?`<input type="hidden" id="sbAbs" value="${absent}">`:`<label class="f"><span>Кім келмеді?</span><select id="sbAbs" onchange="const c=schedFor(this.value,schDate);document.getElementById('sbSt').value=c?c.start:''">
+      <option value="">— таңдаңыз —</option>${abs.map(x=>`<option value="${x.id}">${x.name} · ${schedFor(x.id,k).start}</option>`).join('')}</select></label>`}
+    ${sub&&!absent?`<input type="hidden" id="sbSub" value="${sub}">`:`<label class="f"><span>Орнына кім келді?</span><select id="sbSub">
+      <option value="">— таңдаңыз —</option>
+      ${came.length?`<optgroup label="Бүгін келді, кестеде жоқ">${came.map(op).join('')}</optgroup>`:''}
+      <optgroup label="Барлығы">${rest.map(op).join('')}</optgroup></select></label>`}
+    <label class="f"><span>Ауысым неше сағаттан?</span><input type="time" id="sbSt" value="${cur?cur.start:''}"></label>
+    <div class="rowbtns">
+      <button class="btn" onclick="saveSub()">Сақтау</button>
+      ${has?`<button class="btn gh" style="color:var(--red)" onclick="clearSub('${absent}')">Ауыстыруды болдырмау</button>`:''}
+    </div>`);
+}
+function openSub(sid){ const r=((DB.days||{})[schDate]||{})[sid]; subSheet(staffName(sid)+' келмеді',sid,(r&&r.subBy)||null); }
+function openSubFor(sid){ subSheet(staffName(sid)+' біреудің орнына келді',null,sid); }
+function saveSub(){
+  const k=schDate, a=document.getElementById('sbAbs').value, b=document.getElementById('sbSub').value, st=document.getElementById('sbSt').value;
+  if(!a){ alert('Кім келмегенін таңдаңыз'); return; }
+  if(!b){ alert('Орнына кім келгенін таңдаңыз'); return; }
+  if(!st){ alert('Ауысымның басталу уақытын жазыңыз'); return; }
+  const r=recOf(k,a); r.subBy=b; cloudPutDay(k,a,Object.assign({},r));
+  const cur=schedFor(a,k);
+  if(!cur||cur.start!==st) setDaySched(a,k,Object.assign({},cur||{},{start:st})); else recheckLate(k);
+  closeSheet(); render();
+}
+function clearSub(a){
+  const k=schDate, r=recOf(k,a); r.subBy=null;
+  if(!r.in&&!r.reason&&!r.early){ delete dayOf(k)[a]; cloudPutDay(k,a,null); } else cloudPutDay(k,a,Object.assign({},r));
+  recheckLate(k); closeSheet(); render();
+}
+function removeDaySched(sid){
+  const s=DB.staff.find(x=>x.id===sid); if(!s) return;
+  if(!confirm(`${s.name}: ${fmtDM(schDate)} күнгі кестеден алып тастау керек пе?\n(Face ID белгісі өшпейді.)`)) return;
+  setDaySched(sid,schDate,null);
+  closeSheet(); render();
+}
+
+/* ================= БАПТАУЛАР (НАСТРОЙКИ) ================= */
+function vSettings(){
+  document.getElementById('p-settings').innerHTML = `
+    <div class="pad">
+      <h2 class="t">Баптаулар</h2>
+      <h3 class="s">Жұмыс кестесі</h3>
+      <div class="card">
+        <label class="f"><span>Қызметкер</span>
+          <select id="schStaff" onchange="schedSel=this.value;vSettings()">
+            <option value="">— таңдаңыз —</option>
+            ${DB.staff.slice().sort((a,b)=>a.name.localeCompare(b.name,'kk')).map(s=>`<option value="${s.id}" ${s.id===schedSel?'selected':''}>${s.name}${s.role?' — '+s.role:''}${hasSched(s)?'':' (кесте жоқ)'}</option>`).join('')}
+          </select></label>
+        <label class="f"><span>Қай аптаға</span>
+          <select id="schWeek" onchange="schedWk=this.value;vSettings()">
+            <option value="">Тұрақты кесте — әр апта</option>
+            ${schedWeeks().map(m=>`<option value="${m}" ${m===schedWk?'selected':''}>${wkLabel(m)}</option>`).join('')}
+          </select></label>
+        ${schedEditor()}
+        <div class="note" style="margin-top:12px">Басталуынан ${LATE_MIN} минут және одан көп кеш келу — кешігу.
+          Тек келу белгіленеді, кетуді белгілеу қажет емес. Аяқталу уақыты — тек ақпарат үшін.
+          Уақыты бос күн — демалыс.</div>
+      </div>
+
+      <h3 class="s">Жеке Face ID (әр телефонда)</h3>
+      <div class="card">
+        <div class="mini">Әр қызметкер осы сілтемені өз телефонында ашады:</div>
+        <div class="mini mono" style="word-break:break-all;margin:6px 0 10px;color:var(--cy)">${myUrl()}</div>
+        <button class="btn gh sm" onclick="copyMyLink()">Сілтемені көшіру</button>
+        <div class="hint" style="margin-top:10px">Кафедегі сақталған Wi-Fi-лардың біріне қосылған кезде ғана жұмыс істейді.</div>
+        <div style="margin-top:10px">
+          ${(DB.cfg.wifiIPs&&DB.cfg.wifiIPs.length)?DB.cfg.wifiIPs.map((ip,i)=>`
+          <div class="rowitem" style="border:none">
+            <div class="main"><b>Wi-Fi ${i+1}</b><span class="mono">${ip}</span></div>
+            <button class="btn gh sm" onclick="removeWifi(${i})">Өшіру</button>
+          </div>`).join(''):'<div class="mini">Әлі бір Wi-Fi де сақталмаған.</div>'}
+        </div>
+        <div style="margin-top:10px"><button class="btn gh sm" id="wifiBtn" onclick="rememberWifi()">+ Осы желіні қосу</button></div>
+        <div style="margin-top:14px"><button class="btn gh sm" onclick="loadSeenNets()">Телефондар ашқан желілер</button></div>
+        <div id="seenNets" style="margin-top:8px"></div>
+        <div class="hint" style="margin-top:8px">Алыстан қосу: қызметкерлер кафеде my.html ашқанда, желі осы тізімге түседі — «Қосу» басыңыз. Тізім бос болса, бір желіден 3 қызметкер ашқанда ол өзі қосылады.</div>
+        <div class="hint" style="margin-top:8px">Осы түймені сол Wi-Fi-ға қосылған кезде басыңыз (мыс., осы ноутбуктан). Кафеде бірнеше роутер/Wi-Fi болса — әрқайсысына қосылып, осы түймені қайта-қайта басыңыз, барлығы тізімге қосылады.</div>
+      </div>
+
+      ${devUnlocked?`<h3 class="s">Тану дәлдігі</h3>
+      <div class="card">
+        <label class="f"><span>Сезімталдық (төмен — қатаң, жоғары — жұмсақ)</span>
+          <input type="range" min="0.28" max="0.62" step="0.01" id="cfgThresh" value="${DB.cfg.matchThreshold}"
+            oninput="document.getElementById('cfgThreshVal').textContent=this.value"></label>
+        <div class="mini mono">мәні: <span id="cfgThreshVal">${DB.cfg.matchThreshold}</span></div>
+        <div style="margin-top:12px"><button class="btn gh sm" onclick="saveThresh()">Сақтау</button></div>
+      </div>`:''}
+
+      <h3 class="s">Ортақ база</h3>
+      <div class="card">
+        ${cloudOn()?`<div class="rowitem" style="border:none">
+            <div class="main"><b>${AUTH.email||'—'}</b><span id="cloudStateTxt">${({ok:'синхрон.',sync:'жіберілуде',err:'байланыс жоқ',off:'өшірулі'})[CLOUD.state]}</span></div>
+            <button class="btn gh sm" onclick="logout()">Шығу</button></div>`
+          :`<div class="mini">Supabase деректері index.html файлында көрсетілмеген — тек осы құрылғыда сақталады.</div>`}
+      </div>
+
+      <h3 class="s">Деректер</h3>
+      <div class="card">
+        <div class="rowbtns">
+          <button class="btn gh sm" onclick="exportJson()">Файлға сақтау</button>
+          <button class="btn gh sm" onclick="document.getElementById('impFile').click()">Файлдан жүктеу</button>
+        </div>
+        <input type="file" id="impFile" accept=".json" style="display:none" onchange="importJson(this)">
+        <div style="margin-top:12px"><button class="del" style="color:var(--red);font-size:13px;font-weight:700" onclick="wipeAll()">Барлық деректі жою</button></div>
+      </div>
+    </div>`;
+}
+let schedSel='', schedWk='';
+function addDays(k,n){ const d=new Date(k+'T00:00:00'); d.setDate(d.getDate()+n);
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function schedWeeks(){ const m=weekMon(todayKey()); return [0,1,2,3].map(i=>addDays(m,7*i)); }
+function wkLabel(m){ const f=k=>k.slice(8,10)+'.'+k.slice(5,7); const cur=weekMon(todayKey());
+  return (m===cur?'Осы апта':m===addDays(cur,7)?'Келесі апта':'Апта')+': '+f(m)+' – '+f(addDays(m,6)); }
+function schedEditor(){
+  const s=DB.staff.find(x=>x.id===schedSel);
+  if(!s) return '<div class="mini">Кесте қою үшін қызметкерді таңдаңыз.</div>';
+  const own=schedWk&&s.sched&&s.sched.w&&s.sched.w[schedWk];
+  const src=schedWk?(own||s.sched||{}):(s.sched||{});
+  const head=schedWk?(own
+      ?`<div class="note" style="margin:6px 0 4px">${wkLabel(schedWk)} — осы аптаға бөлек кесте қойылған. Тұрақты кесте бұл аптада қолданылмайды.</div>`
+      :`<div class="note warn" style="margin:6px 0 4px">${wkLabel(schedWk)} — бөлек кесте әлі жоқ, тұрақты кесте көрсетілген. Өзгертіп «Сақтау» басыңыз — тек осы аптаға жазылады.</div>`)
+    :`<div class="mini" style="margin:6px 0 4px">Тұрақты кесте — бөлек кесте қойылмаған барлық апталарға.</div>`;
+  return head+`<div style="display:grid;grid-template-columns:34px 1fr 1fr 34px;gap:8px;align-items:center;margin-top:6px">
+    <span></span><span class="mini">Басталуы</span><span class="mini">Аяқталуы</span><span></span>
+    ${SCHED_DAYS.map((d,i)=>{const v=src[i]||{};
+      const dl=schedWk?`<span class="mini" style="display:block;font-weight:400">${addDays(schedWk,i).slice(8,10)}.${addDays(schedWk,i).slice(5,7)}</span>`:'';
+      return `<b style="font-size:13px">${d}${dl}</b>
+        <input type="time" id="schS${i}" value="${v.start||''}" style="padding:8px">
+        <input type="time" id="schE${i}" value="${v.end||''}" style="padding:8px">
+        <button class="x" title="Демалыс" onclick="document.getElementById('schS${i}').value='';document.getElementById('schE${i}').value=''">×</button>`;}).join('')}
+  </div>
+  <div class="rowbtns" style="margin-top:12px">
+    <button class="btn" onclick="saveSched()">Сақтау</button>
+    <button class="btn gh" onclick="copyMonToAll()">Дүйсенбіні барлық күнге көшіру</button>
+    ${own?`<button class="btn gh" onclick="dropWeekSched()">Бөлек кестені өшіру</button>`:''}
+  </div>`;
+}
+function dropWeekSched(){
+  const s=DB.staff.find(x=>x.id===schedSel); if(!s||!s.sched||!s.sched.w) return;
+  if(!confirm(wkLabel(schedWk)+': бөлек кестені өшіріп, тұрақты кестеге қайтару керек пе?')) return;
+  delete s.sched.w[schedWk]; if(!Object.keys(s.sched.w).length) delete s.sched.w;
+  render();
+}
+function copyMonToAll(){
+  const a=document.getElementById('schS0').value, b=document.getElementById('schE0').value;
+  for(let i=1;i<7;i++){ document.getElementById('schS'+i).value=a; document.getElementById('schE'+i).value=b; }
+}
+function saveSched(){
+  const s=DB.staff.find(x=>x.id===schedSel); if(!s) return;
+  const sched={};
+  for(let i=0;i<7;i++){
+    const st=document.getElementById('schS'+i).value, en=document.getElementById('schE'+i).value;
+    if(!st && !en) continue;
+    if(!st){ alert(`${SCHED_DAYS[i]}: басталу уақытын толтырыңыз (аяқталуы — міндетті емес). Екеуі де бос — демалыс.`); return; }
+    sched[i]=en?{start:st,end:en}:{start:st};
+  }
+  if(schedWk){ // тек таңдалған аптаға
+    const base=s.sched||{}; const w=Object.assign({},base.w||{}); w[schedWk]=sched;
+    const old=addDays(weekMon(todayKey()),-56); Object.keys(w).forEach(m=>{ if(m<old) delete w[m]; });
+    s.sched=Object.assign({},base,{w});
+    render(); alert('Сақталды: '+s.name+'\n'+wkLabel(schedWk)); return;
+  }
+  const w=s.sched&&s.sched.w;
+  s.sched=Object.keys(sched).length||w?Object.assign(sched,w?{w}:{}):null;
+  render(); alert('Сақталды: '+s.name);
+}
+function saveThresh(){ DB.cfg.matchThreshold=+document.getElementById('cfgThresh').value; render(); }
+function copyMyLink(){
+  const link=myUrl();
+  if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(link).then(()=>alert('Көшірілді:\n'+link)).catch(()=>alert(link)); }
+  else alert(link);
+}
+async function rememberWifi(){
+  const btn=document.getElementById('wifiBtn'); if(btn){btn.disabled=true;btn.textContent='…';}
+  try{
+    const r=await fetch('https://api.ipify.org?format=json');
+    const j=await r.json();
+    if(!j.ip) throw new Error('no ip');
+    if(!Array.isArray(DB.cfg.wifiIPs)) DB.cfg.wifiIPs=[];
+    if(DB.cfg.wifiIPs.includes(j.ip)){ alert('Бұл желі тізімде бұрыннан бар: '+j.ip); }
+    else { DB.cfg.wifiIPs.push(j.ip); render(); alert('Қосылды: '+j.ip); }
+  }catch(e){ alert('IP анықтау мүмкін болмады. Интернетті тексеріңіз.'); }
+  const b=document.getElementById('wifiBtn'); if(b){b.disabled=false;b.textContent='+ Осы желіні қосу';}
+}
+async function loadSeenNets(){
+  const box=document.getElementById('seenNets'); if(!box) return;
+  box.innerHTML='<div class="mini">Жүктелуде…</div>';
+  try{
+    if(!await ensureToken()) throw new Error('кіру керек');
+    const r=await fetch(`${SUPABASE_URL}/rest/v1/faceguard_state?id=eq.3&select=data`,{headers:H()});
+    if(!r.ok) throw new Error(r.status);
+    const a=await r.json(); const seen=(a[0]&&a[0].data&&a[0].data.seen)||{};
+    const name=id=>{const s=DB.staff.find(x=>x.id===id);return s?s.name.split(' ').slice(0,2).join(' '):id;};
+    const rows=Object.entries(seen).sort((x,y)=>String(y[1].last).localeCompare(String(x[1].last)));
+    box.innerHTML = rows.length ? rows.map(([ip,e])=>{
+      const ppl=Object.values(e.days||{}).flat();
+      const have=(DB.cfg.wifiIPs||[]).includes(ip);
+      return `<div class="rowitem" style="border:none">
+        <div class="main"><b class="mono">${ip}</b><span>соңғы: ${e.last||'—'} · бүгін ${ppl.length} адам${ppl.length?': '+ppl.map(name).join(', '):''}</span></div>
+        ${have?'<span class="badge b-ok">қосылған</span>':`<button class="btn gh sm" onclick="addSeenNet('${ip}')">Қосу</button>`}
+      </div>`; }).join('') : '<div class="mini">Әзірге ешбір телефон my.html ашпаған.</div>';
+  }catch(e){ box.innerHTML='<div class="note err">Жүктелмеді: '+(e.message||e)+'</div>'; }
+}
+function addSeenNet(ip){
+  if(!confirm('Осы желіні рұқсат етілген Wi-Fi тізіміне қосу керек пе?\n'+ip)) return;
+  if(!Array.isArray(DB.cfg.wifiIPs)) DB.cfg.wifiIPs=[];
+  if(!DB.cfg.wifiIPs.includes(ip)) DB.cfg.wifiIPs.push(ip);
+  render(); setTimeout(loadSeenNets,300);
+}
+function removeWifi(i){
+  if(!Array.isArray(DB.cfg.wifiIPs)) return;
+  if(!confirm('Осы Wi-Fi-ды тізімнен өшіру керек пе?')) return;
+  DB.cfg.wifiIPs.splice(i,1);
+  render();
+}
+let devUnlocked=false, devTapCount=0, devTapT=null;
+const DEV_CODE='2024dauren';
+function devTapLogo(){
+  devTapCount++;
+  clearTimeout(devTapT); devTapT=setTimeout(()=>{devTapCount=0;},2000);
+  if(devTapCount>=5){
+    devTapCount=0;
+    const code=prompt('Құпия код:');
+    if(code===DEV_CODE){ devUnlocked=true; render(); }
+    else if(code!==null){ alert('Қате код'); }
+  }
+}
+const SCHED_DAYKZ=['дүйсенбі','сейсенбі','сәрсенбі','бейсенбі','жұма','сенбі','жексенбі'];
+const KZ_LETTER_MAP={'қ':'к','ғ':'г','ң':'н','ү':'у','ұ':'у','ө':'о','һ':'х','і':'и'};
+function normKz(s){
+  let t=String(s||'').toLowerCase().replace(/ё/g,'е').replace(/\s+/g,' ').trim();
+  t=t.replace(/[қғңүұөһі]/g,ch=>KZ_LETTER_MAP[ch]);
+  return t;
+}
+function matchStaffByName(nm){
+  const q=normKz(nm);
+  let s=DB.staff.find(x=>normKz(x.name)===q); if(s)return s;
+  s=DB.staff.find(x=>normKz(x.name).split(' ').includes(q)); if(s)return s;
+  s=DB.staff.find(x=>q.split(' ').some(p=>p.length>2&&normKz(x.name).includes(p)));
+  return s||null;
+}
+function exportJson(){
+  const b=new Blob([JSON.stringify(DB,null,1)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(b);
+  a.download=`FaceGuard_${todayKey()}.json`; a.click(); URL.revokeObjectURL(a.href);
+}
+function importJson(el){
+  const f=el.files[0]; if(!f) return;
+  const rd=new FileReader();
+  rd.onload=e=>{ try{ const o=JSON.parse(e.target.result);
+    if(!o.staff) throw new Error('файл форматы сәйкес емес');
+    DB.staff=o.staff||[]; DB.days=o.days||{}; DB.cfg=normCfgWifi(Object.assign({...CFG_DEFAULT},o.cfg||{}));
+    render(); cloudPushFull(); alert('Жүктелді');
+  }catch(err){ alert('Қате: '+err.message); } };
+  rd.readAsText(f);
+}
+function wipeAll(){
+  if(!confirm('Барлық қызметкерлер мен жазбалар жойылады. Жалғастыру керек пе?'))return;
+  DB.staff=[]; DB.days={}; DB.cfg={...CFG_DEFAULT}; render(); cloudPushFull();
+}
+
+/* ================= SHEET ================= */
+let sy=0;
+function sheet(html){
+  document.getElementById('sheet').innerHTML=html;
+  document.getElementById('ov').classList.add('on');
+  sy=window.scrollY;
+  document.body.style.position='fixed'; document.body.style.top=-sy+'px';
+  document.body.style.left='0'; document.body.style.right='0';
+}
+function closeSheet(){
+  document.getElementById('ov').classList.remove('on');
+  document.body.style.position=''; document.body.style.top='';
+  document.body.style.left=''; document.body.style.right='';
+  window.scrollTo(0,sy);
+}
+
+/* ================= СТАРТ ================= */
+function boot2(){ drawNav(); go('staff'); syncBadge(); }
+load(); loadBase();
+if(cloudOn()){ cloudStart(); if(AUTH.token){ document.getElementById('shellApp').style.display='flex'; boot2(); } }
+else { document.getElementById('shellApp').style.display='flex'; boot2(); }
+/* Автообновление: вышла новая версия — страница сама перезагрузится, но только когда никто ничего не вводит и всё отправлено */
+const APP_VER='2026-12-13.3';
+async function checkVer(){
+  try{
+    if(document.hidden||TYPED||document.getElementById('ov').classList.contains('on')||!allSent()) return;
+    const r=await fetch('version.json?'+Date.now(),{cache:'no-store'}); if(!r.ok) return;
+    const v=(await r.json()).v; if(!v||v===APP_VER) return;
+    const was=JSON.parse(sessionStorage.getItem('app_upd')||'null'); if(was&&was.v===v&&Date.now()-was.t<900000) return;
+    if(TYPED||document.getElementById('ov').classList.contains('on')||!allSent()) return;
+    sessionStorage.setItem('app_upd',JSON.stringify({v,t:Date.now()}));
+    location.replace(location.pathname+'?v='+encodeURIComponent(v));
+  }catch(e){}
+}
+setInterval(checkVer,300000);
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) setTimeout(checkVer,1500); });
+</script>
+</body>
+</html>

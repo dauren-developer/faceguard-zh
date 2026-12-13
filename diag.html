@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Face ID — проверка</title>
+<style>
+body{font-family:-apple-system,Segoe UI,Roboto,sans-serif;margin:0;padding:16px;background:#f6f3ec;color:#222}
+h1{font-size:18px;margin:0 0 4px}.s{font-size:13px;color:#666;margin-bottom:12px}
+.r{display:flex;gap:8px;align-items:flex-start;background:#fff;border-radius:10px;padding:10px 12px;margin:6px 0;font-size:14px}
+.r b{min-width:22px}.d{font-size:12px;color:#777;word-break:break-all}
+.ok b{color:#2e7d32}.bad b{color:#c62828}.wait b{color:#999}
+#sum{font-weight:600;margin:12px 0;font-size:15px}
+</style></head><body>
+<h1>Face ID — проверка телефона</h1>
+<div class="s">Подождите ~15 сек и сделайте скриншот всего экрана.</div>
+<div id="list"></div><div id="sum"></div>
+<script>
+const SUPABASE_URL='https://iurclpqmjnrzmyhspzcr.supabase.co';
+const KEY_SRC='my.html';
+const L=document.getElementById('list');
+function row(name){const d=document.createElement('div');d.className='r wait';d.innerHTML='<b>…</b><div>'+name+'<div class="d"></div></div>';L.appendChild(d);return d;}
+function set(d,ok,txt){d.className='r '+(ok?'ok':'bad');d.querySelector('b').textContent=ok?'✓':'✗';d.querySelector('.d').textContent=txt||'';}
+async function tf(url,opt,ms){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms||15000);const t0=Date.now();
+  try{const r=await fetch(url,Object.assign({cache:'no-store',signal:ac.signal},opt||{}));return {r,ms:Date.now()-t0};}
+  finally{clearTimeout(t);}}
+const err=e=>(e&&e.name==='AbortError')?'нет ответа за 15 сек (timeout)':String(e&&e.message||e);
+(async()=>{
+  const ua=navigator.userAgent;
+  const info=row('Телефон / браузер');
+  const inApp=/Instagram|FBAN|FBAV|WhatsApp|Telegram|Line\//i.test(ua);
+  set(info,!inApp,(inApp?'ОТКРЫТО ВНУТРИ ПРИЛОЖЕНИЯ — откройте в Safari/Chrome. ':'')+ua);
+  const bad=[];
+  // 1. key from my.html (also checks github pages reachable)
+  const g=row('Сайт (github.io)'); let KEY=null;
+  try{const {r,ms}=await tf(KEY_SRC);const t=await r.text();KEY=(t.match(/SUPABASE_KEY='([^']+)'/)||[])[1];set(g,r.ok&&!!KEY,r.status+', '+ms+' мс');if(!r.ok)bad.push('сайт');}catch(e){set(g,false,err(e));bad.push('сайт');}
+  // 2. supabase
+  const s=row('База (supabase.co)');
+  try{const {r,ms}=await tf(SUPABASE_URL+'/rest/v1/rpc/fg_phone_state',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:'{"p_sid":null}'});
+    const j=await r.json();set(s,r.ok&&j&&j.staff,r.status+', '+ms+' мс, сотрудников: '+((j&&j.staff)||[]).length);if(!r.ok)bad.push('база');}
+  catch(e){set(s,false,err(e));bad.push('база');}
+  // 3. ip services
+  const srcs=[['api.ipify.org','https://api.ipify.org?format=json',r=>r.json().then(j=>j.ip)],['icanhazip.com','https://ipv4.icanhazip.com/',r=>r.text().then(t=>t.trim())],['ipinfo.io','https://ipinfo.io/json',r=>r.json().then(j=>j.ip)]];
+  let anyIp=false;
+  for(const [n,u,f] of srcs){const d=row('Проверка Wi-Fi: '+n);try{const {r,ms}=await tf(u,{},8000);const ip=await f(r);const ok=/^\d{1,3}(\.\d{1,3}){3}$/.test(ip);if(ok)anyIp=true;set(d,ok,(ok?'IPv4':'не IPv4: '+ip)+', '+ms+' мс');}catch(e){set(d,false,err(e));}}
+  if(!anyIp)bad.push('проверка Wi-Fi');
+  // 4. models
+  const m=row('Распознавание лица (файлы ~7 МБ)');
+  try{const t0=Date.now();const {r}=await tf('models/face_recognition_model-shard1',{},60000);const b=await r.arrayBuffer();set(m,r.ok&&b.byteLength>1e6,(b.byteLength/1048576).toFixed(1)+' МБ за '+((Date.now()-t0)/1000).toFixed(1)+' сек');if(!r.ok)bad.push('файлы распознавания');}
+  catch(e){set(m,false,err(e));bad.push('файлы распознавания');}
+  // 5. camera
+  const c=row('Камера');
+  try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('браузер не даёт камеру (откройте в Safari/Chrome)');
+    const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}});const tr=st.getVideoTracks()[0];const s2=tr.getSettings?tr.getSettings():{};st.getTracks().forEach(t=>t.stop());set(c,true,(s2.width||'?')+'x'+(s2.height||'?'));}
+  catch(e){set(c,false,(e&&e.name==='NotAllowedError')?'доступ к камере запрещён — разрешите в настройках':err(e));bad.push('камера');}
+  // 6. webgl
+  const w=row('Графика (WebGL)');
+  try{const gl=document.createElement('canvas').getContext('webgl');set(w,!!gl,gl?'есть':'нет — распознавание будет медленным');}catch(e){set(w,false,err(e));}
+  document.getElementById('sum').textContent=bad.length?('Не работает: '+bad.join(', ')):'Всё в порядке ✓';
+})();
+</script></body></html>
