@@ -163,7 +163,11 @@ select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,va
   border:1px solid var(--line2)}
 .scard .av.ph{display:grid;place-items:center;color:var(--mut2)}
 .scard b{display:block;font-size:14px;font-weight:600}
-.scard .st{margin-top:8px;display:flex;justify-content:space-between;align-items:center}
+.scard{display:flex;align-items:center;gap:12px;padding:11px 12px}
+.scard .av{width:54px;height:54px;flex:none;margin:0;font-size:10px;text-align:center}
+.scard .m{flex:1;min-width:0;overflow-wrap:anywhere}
+.scard .m .mini{display:block;margin:1px 0 5px}
+.scard .btn{width:auto;flex:none}
 
 /* ---------- sheet ---------- */
 .ov{position:fixed;inset:0;z-index:80;background:rgba(3,4,6,.72);display:none;align-items:flex-end;justify-content:center}
@@ -845,23 +849,24 @@ function vStaff(){
       <h2 class="t">Қызметкерлер</h2>
       <p class="sub">Барлығы ${DB.staff.length} адам. Жаңа адамға 3 нәрсе керек: фото, аты-жөні, лауазымы.</p>
       <button class="btn" onclick="addStaff()">+ Қызметкер қосу</button>
+      ${DB.staff.length>7?`<input id="stQ" type="search" autocomplete="off" style="margin-top:12px" placeholder="Атын жазып іздеу…" value="${escA(staffQ)}" oninput="staffQ=this.value;filterStaff()">`:''}
       <div class="cols staff" style="margin-top:16px">
-        ${DB.staff.length ? DB.staff.map(s=>staffCard(s)).join('') :
+        ${DB.staff.length ? DB.staff.slice().sort((a,b)=>a.name.localeCompare(b.name,'kk')).map(s=>staffCard(s)).join('') :
           '<div class="card"><div class="empty"><b>Тізім бос</b>Алғашқы қызметкерді қосыңыз.</div></div>'}
       </div>
     </div>`;
 }
+let staffQ='';
+function filterStaff(){ const q=staffQ.trim().toLowerCase(); document.querySelectorAll('#p-staff .scard').forEach(e=>{ e.style.display=e.innerText.toLowerCase().includes(q)||!q?'':'none'; }); }
 function staffCard(s){
   const today=dayOf(todayKey())[s.id];
   const here = today && today.in;
-  return `<div class="scard">
-    ${s.photo?`<img class="av" src="${s.photo}">`:`<div class="av ph">нет фото</div>`}
-    <b>${s.name}</b>
-    ${s.role?`<span class="mini mono">${s.role}</span>`:''}
-    <div class="st">
-      <span class="badge ${here?'b-ok':'b-dim'}">${here?'бүгін келді':'келмеді'}</span>
-      <button class="x" onclick="editStaff('${s.id}')" aria-label="Өзгерту">✎</button>
-    </div>
+  return `<div class="scard" ${staffQ.trim()&&!(s.name+' '+(s.role||'')).toLowerCase().includes(staffQ.trim().toLowerCase())?'style="display:none"':''}>
+    ${s.photo?`<img class="av" alt="" src="${s.photo}">`:`<div class="av ph">фото жоқ</div>`}
+    <div class="m"><b>${s.name}</b>
+      ${s.role?`<span class="mini mono">${s.role}</span>`:''}
+      ${here?'<span class="badge b-ok">бүгін келді</span>':''}</div>
+    <button class="btn gh sm" onclick="editStaff('${s.id}')">Өзгерту</button>
   </div>`;
 }
 const ROLES=['Официант','Бармен','Кассир','Администратор','Повар','Раннер','Хостес','Курьер','Охрана'];
@@ -1178,7 +1183,7 @@ function setDaySched(sid,k,val){
   const m=weekMon(k), i=dayIdxOf(k), base=s.sched||{};
   const w=Object.assign({},base.w||{});
   let wk=w[m]?Object.assign({},w[m]):null;
-  if(!wk){ wk={}; for(let j=0;j<7;j++) if(base[j]&&base[j].start) wk[j]=Object.assign({},base[j]); }
+  if(!wk){ wk={auto:1}; for(let j=0;j<7;j++) if(base[j]&&base[j].start) wk[j]=Object.assign({},base[j]); }
   if(val) wk[i]=val; else delete wk[i];
   w[m]=wk;
   const old=schMinDate(); Object.keys(w).forEach(x=>{ if(x<old) delete w[x]; });
@@ -1460,9 +1465,14 @@ function saveSched(){
     s.sched=Object.assign({},base,{w});
     render(); alert('Сақталды: '+s.name+'\n'+wkLabel(schedWk)); return;
   }
-  const w=s.sched&&s.sched.w;
+  /* «Кесте» бөлімінде бір күні ғана өзгертілген апталарға (auto) жаңа тұрақты кесте де жазылады:
+     қолмен өзгертілген күн мен өткен күндерге тиіспейді */
+  const was=s.sched||{}, w=was.w?JSON.parse(JSON.stringify(was.w)):null, td=todayKey(), J=x=>x&&x.start?x.start+'-'+(x.end||''):'';
+  if(w) for(const m of Object.keys(w)) if(w[m]&&w[m].auto&&m>=weekMon(td)) for(let j=0;j<7;j++){
+    if(addDays(m,j)<td||J(w[m][j])!==J(was[j])) continue;
+    if(sched[j]) w[m][j]=Object.assign({},sched[j]); else delete w[m][j]; }
   s.sched=Object.keys(sched).length||w?Object.assign(sched,w?{w}:{}):null;
-  render(); alert('Сақталды: '+s.name);
+  recheckLate(td); render(); alert('Сақталды: '+s.name);
 }
 function saveThresh(){ DB.cfg.matchThreshold=+document.getElementById('cfgThresh').value; render(); }
 function copyMyLink(){
@@ -1581,7 +1591,7 @@ load(); loadBase();
 if(cloudOn()){ cloudStart(); if(AUTH.token){ document.getElementById('shellApp').style.display='flex'; boot2(); } }
 else { document.getElementById('shellApp').style.display='flex'; boot2(); }
 /* Автообновление: вышла новая версия — страница сама перезагрузится, но только когда никто ничего не вводит и всё отправлено */
-const APP_VER='2026-12-13.3';
+const APP_VER='2026-12-13.4';
 async function checkVer(){
   try{
     if(document.hidden||TYPED||document.getElementById('ov').classList.contains('on')||!allSent()) return;
