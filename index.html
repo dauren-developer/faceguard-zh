@@ -240,6 +240,22 @@ select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,va
 .pickrow b{font-size:14px;font-weight:600}
 
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* ---------- апталық кесте ---------- */
+.seg2{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--panel);margin-bottom:14px}
+.seg2 button{min-height:42px;border-radius:9px;font-weight:600;color:var(--mut)}
+.seg2 button.on{background:var(--cy);color:#04110E}
+.wkbr{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0 12px}
+.wkbr>*{min-height:44px;border:1px solid var(--line2);border-radius:10px;background:var(--panel);font-weight:600;font-size:14px;text-align:center;width:100%;min-width:0;padding:0 4px}
+.wkbr>.on{background:var(--cy);border-color:var(--cy);color:#04110E}
+.wkt{display:grid;grid-template-columns:minmax(70px,1fr) repeat(7,minmax(0,37px));gap:3px;margin:0 -8px}
+.wkt .h{font-size:11px;font-weight:700;text-align:center;color:var(--mut);line-height:1.25;padding:4px 0}
+.wkt .h.td{color:var(--cy)}
+.wkt .n{font-size:12px;line-height:1.2;font-weight:600;align-self:center;overflow:hidden;overflow-wrap:anywhere;padding-right:3px}
+.wkt button{height:42px;border-radius:7px;border:1px solid var(--line);background:var(--panel);font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--mut2)}
+.wkt button.f{background:var(--cy-l);border-color:var(--cy-d);color:var(--ink)}
+.wkt button.e{box-shadow:0 0 0 2px var(--amb)}
+.wksave{position:sticky;bottom:calc(var(--nav) + env(safe-area-inset-bottom) + 8px);z-index:5;display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:14px;padding:8px;border-radius:14px;background:var(--bg2);border:1px solid var(--amb)}
+@media(max-width:350px){.wkt{margin:0 -14px;gap:2px}.wkt button{font-size:9.5px}.wkt .n{font-size:11px}}
 </style>
 </head>
 <body>
@@ -1213,6 +1229,7 @@ function schStatus(s,k,d){
   return tags.join(' ');
 }
 function vSched(){
+  if(schMode==='week'){ vWeek(); return; }
   const k=schDate, d=(DB.days||{})[k]||{}, today=todayKey();
   const act=DB.staff.filter(s=>s.active!==false);
   const on=act.map(s=>({s,sc:schedFor(s.id,k)})).filter(x=>x.sc)
@@ -1224,6 +1241,7 @@ function vSched(){
   document.getElementById('p-sched').innerHTML=`
     <div class="pad">
       <h2 class="t">Кесте</h2>
+      ${schSeg()}
       <p class="sub">Күнді таңдаңыз. Келмеген адамның орнына басқасы шықса — сол адамның астындағы «Орнына басқа адам келді» батырмасын басыңыз.</p>
       <div class="schnav">
         <button class="btn gh sm" aria-label="Алдыңғы күн" onclick="schGo(-1)">‹</button>
@@ -1256,8 +1274,156 @@ function vSched(){
           <button class="btn gh sm" style="color:var(--red)" onclick="removeDaySched('${s.id}')">Алып тастау</button>
         </div></div>`).join('')
       :'<div class="card"><div class="empty"><b>Бұл күнге ешкім жоқ</b>«+ Адам қосу» басыңыз.</div></div>'}
-      <div class="note" style="margin-top:14px">Мұнда тек таңдалған күн өзгереді. Әр аптаға бірдей тұрақты кесте — Баптаулар → Жұмыс кестесі.</div>
+      <div class="note" style="margin-top:14px">Мұнда тек таңдалған күн өзгереді. Бүкіл аптаны бірден қою — жоғарыдағы «Апта».</div>
     </div>`;
+}
+/* ================= АПТАЛЫҚ КЕСТЕ: барлық қызметкер × 7 күн =================
+   WKE — әлі сақталмаған өзгерістер: 'дүйсенбі|id|күн' → '09:00' не '' (демалыс). Сақтағанда ғана DB-ға жазылады. */
+let schMode='day', wkMon='', wkBrush='09:00', wkAll=false, WKE={};
+const WK_TIMES=['09:00','10:00','11:00','12:00','14:00','18:00'];
+const escH=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function wkN(){ return Object.keys(WKE).length; }
+function schSeg(){ return `<div class="seg2"><button class="${schMode==='day'?'on':''}" onclick="schMode='day';render()">Күн</button><button class="${schMode==='week'?'on':''}" onclick="schMode='week';render()">Апта</button></div>`; }
+function wkOrig(id,i){ const c=schedFor(id,addDays(wkMon,i)); return c?c.start:''; }
+function wkVal(id,i){ const e=WKE[wkMon+'|'+id+'|'+i]; return e===undefined?wkOrig(id,i):e; }
+function wkSet(id,i,v){ const k=wkMon+'|'+id+'|'+i; if(v===wkOrig(id,i)) delete WKE[k]; else WKE[k]=v; }
+const wkTxt=v=>v?v.replace(/^0/,''):'·';
+function wkCellCls(id,i){ return (wkVal(id,i)?'f':'')+(WKE[wkMon+'|'+id+'|'+i]!==undefined?' e':''); }
+function wkTap(b){ const id=b.dataset.s,i=+b.dataset.i; wkSet(id,i,wkVal(id,i)===wkBrush?'':wkBrush);
+  b.className=wkCellCls(id,i); b.textContent=wkTxt(wkVal(id,i)); wkBar(); }
+function wkPick(v){ wkBrush=v; vWeek(); }
+function wkGo(n){ const m=addDays(wkMon,7*n); if(m<schMinDate()) return; wkMon=m; vWeek(); }
+function wkBar(){ const n=wkN(), el=document.getElementById('wkBar'); if(!el) return; el.style.display=n?'grid':'none';
+  el.innerHTML=n?`<button class="btn" onclick="wkSave()">Сақтау (${n})</button><button class="btn gh" onclick="if(confirm('Сақталмаған өзгерістерді өшіру керек пе?')){WKE={};vWeek();}">Өшіру</button>`:''; }
+function wkCopyPrev(){
+  const p=addDays(wkMon,-7); let n=0;
+  for(const s of DB.staff) if(s.active!==false) for(let i=0;i<7;i++){ const c=schedFor(s.id,addDays(p,i)); if(c&&!wkVal(s.id,i)){ wkSet(s.id,i,c.start); n++; } }
+  vWeek(); if(!n) alert('Көшіретін ештеңе жоқ.');
+}
+function vWeek(){
+  if(!wkMon) wkMon=weekMon(todayKey());
+  const days=[0,1,2,3,4,5,6], act=DB.staff.filter(s=>s.active!==false).sort((a,b)=>a.name.localeCompare(b.name,'kk'));
+  const used=s=>days.some(i=>wkVal(s.id,i)||wkOrig(s.id,i)||schedFor(s.id,addDays(wkMon,i-7)));
+  const rows=wkAll?act:act.filter(used), rest=act.length-rows.length, custom=!WK_TIMES.includes(wkBrush)&&wkBrush;
+  document.getElementById('p-sched').innerHTML=`
+    <div class="pad">
+      <h2 class="t">Кесте</h2>
+      ${schSeg()}
+      <div class="schnav" style="max-width:none">
+        <button class="btn gh sm" aria-label="Алдыңғы апта" onclick="wkGo(-1)">‹</button>
+        <b style="text-align:center;align-self:center;flex:1">${wkLabel(wkMon)}</b>
+        <button class="btn gh sm" aria-label="Келесі апта" onclick="wkGo(1)">›</button>
+      </div>
+      <button class="btn" style="margin-bottom:8px" onclick="wkImport()">Дайын кестені жүктеу</button>
+      <button class="btn gh" style="margin-bottom:16px" onclick="wkCopyPrev()">Өткен аптаны көшіру</button>
+      <div class="mini"><b>1.</b> Уақытты таңдаңыз. <b>2.</b> Төмендегі ұяшықтарды басыңыз.</div>
+      <div class="wkbr">
+        ${WK_TIMES.map(t=>`<button class="${t===wkBrush?'on':''}" onclick="wkPick('${t}')">${t}</button>`).join('')}
+        <input type="time" aria-label="Басқа уақыт" class="${custom?'on':''}" value="${custom||''}" onchange="if(this.value)wkPick(this.value)">
+        <button class="${wkBrush===''?'on':''}" onclick="wkPick('')">Демалыс</button>
+      </div>
+      <div class="wkt"><span class="h"></span>${days.map(i=>`<span class="h ${addDays(wkMon,i)===todayKey()?'td':''}">${SCHED_DAYS[i]}<br>${+addDays(wkMon,i).slice(8)}</span>`).join('')}
+        ${rows.map(s=>`<span class="n">${s.name}</span>`+days.map(i=>`<button data-s="${s.id}" data-i="${i}" class="${wkCellCls(s.id,i)}" aria-label="${s.name}, ${SCHED_DAYS[i]}" onclick="wkTap(this)">${wkTxt(wkVal(s.id,i))}</button>`).join('')).join('')}
+      </div>
+      ${rest||wkAll?`<button class="btn gh" style="margin-top:14px" onclick="wkAll=!wkAll;vWeek()">${wkAll?'Тек кестедегілерді көрсету':'+ Басқа қызметкерлер ('+rest+')'}</button>`:''}
+      <div id="wkBar" class="wksave"></div>
+    </div>`;
+  wkBar();
+}
+function wkSave(){
+  const per={}; for(const k of Object.keys(WKE)){ const [m,id,i]=k.split('|'); ((per[m]=per[m]||{})[id]=per[m][id]||{})[i]=WKE[k]; }
+  let ppl=new Set();
+  for(const m of Object.keys(per)) for(const id of Object.keys(per[m])){
+    const s=DB.staff.find(x=>x.id===id); if(!s) continue; ppl.add(id);
+    const base=s.sched||{}, w=Object.assign({},base.w||{}), cur=w[m]||base, wk={};
+    for(let j=0;j<7;j++) if(cur[j]&&cur[j].start) wk[j]=Object.assign({},cur[j]);
+    for(const i of Object.keys(per[m][id])){ const v=per[m][id][i]; if(v) wk[i]={start:v}; else delete wk[i]; }
+    w[m]=wk; const old=schMinDate(); Object.keys(w).forEach(x=>{ if(x<old) delete w[x]; });
+    s.sched=Object.assign({},base,{w});
+  }
+  WKE={}; const td=todayKey();
+  for(const m of Object.keys(per)) for(let i=0;i<7;i++) if(addDays(m,i)<=td) recheckLate(addDays(m,i));
+  render(); alert('Сақталды: '+ppl.size+' адам');
+}
+/* ---------- дайын кестеден оқу (Word файлы не көшірілген кесте) ---------- */
+const KZ2RU={'ә':'а','і':'и','ң':'н','ғ':'г','ү':'у','ұ':'у','қ':'к','ө':'о','һ':'х','ё':'е'};
+const nrm=t=>String(t).toLowerCase().replace(/[әіңғүұқөһё]/g,c=>KZ2RU[c]).replace(/[^a-zа-я0-9]+/g,' ').trim();
+const WK_DAYN=[['дуйсенби','понедельник','пн'],['сейсенби','вторник','вт'],['сарсенби','среда','ср'],['бейсенби','четверг','чт'],['жума','пятница','пт'],['сенби','суббота','сб'],['жексенби','воскресенье','вс']];
+function dayOfText(t){ const w=nrm(t).split(' ')[0]; return w?WK_DAYN.findIndex(a=>a.includes(w)):-1; }
+function lev(a,b){ let p=Array.from({length:b.length+1},(_,i)=>i);
+  for(let i=1;i<=a.length;i++){ const c=[i]; for(let j=1;j<=b.length;j++) c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1)); p=c; } return p[b.length]; }
+function findStaff(raw){
+  const q=nrm(raw), act=DB.staff.filter(s=>s.active!==false), al=(DB.cfg.alias||{})[q];
+  if(al&&act.some(s=>s.id===al)) return al;
+  const qs=q.split(' '), hit=f=>act.filter(s=>{ const n=nrm(s.name).split(' '); return qs.every(x=>n.some(y=>f(x,y))); });
+  let r=hit((x,y)=>x===y); if(!r.length) r=hit((x,y)=>x.length>=5&&lev(x,y)<=1);
+  return r.length===1?r[0].id:null;
+}
+function parseWeek(rows){
+  const out=[], add=(d,t)=>{ const re=/([^\d:.,;\n]+?)[\s\-–—:.,]*(\d{1,2})\s*[:.,]\s*(\d{2})(?!\d)/g; let m;
+    while((m=re.exec(t))){ const h=+m[2], mi=+m[3], n=m[1].trim(); if(nrm(n)&&h<24&&mi<60) out.push({d,n,t:String(h).padStart(2,'0')+':'+m[3]}); } };
+  let map=null, day=-1;
+  for(const r of rows){
+    const h=r.map(dayOfText);
+    if(h.filter(x=>x>=0).length>=2){ map=h; continue; }
+    if(map){ r.forEach((c,i)=>{ if(map[i]>=0) add(map[i],c); }); continue; }
+    r.forEach(c=>c.split('\n').forEach(line=>{ const d=dayOfText(line); if(d>=0){ day=d; line=line.replace(/^\s*[^\s:]+[:\s]*/,''); } if(day>=0) add(day,line); }));
+  }
+  return out;
+}
+function htmlRows(html){ const t=new DOMParser().parseFromString(html,'text/html').querySelector('table'); if(!t) return null;
+  return [...t.rows].map(r=>[...r.cells].map(c=>c.textContent.replace(/\s+/g,' ').trim())); }
+async function docxRows(file){
+  const b=new Uint8Array(await file.arrayBuffer()), v=new DataView(b.buffer); let e=b.length-22;
+  while(e>=0&&v.getUint32(e,true)!==0x06054b50) e--; if(e<0) throw new Error('zip');
+  let p=v.getUint32(e+16,true); const n=v.getUint16(e+10,true);
+  for(let i=0;i<n;i++){
+    const nl=v.getUint16(p+28,true), name=new TextDecoder().decode(b.subarray(p+46,p+46+nl));
+    if(name==='word/document.xml'){
+      const meth=v.getUint16(p+10,true), sz=v.getUint32(p+20,true), o=v.getUint32(p+42,true), st=o+30+v.getUint16(o+26,true)+v.getUint16(o+28,true);
+      const raw=b.slice(st,st+sz), xml=meth===0?new TextDecoder().decode(raw):await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+      const W='http://schemas.openxmlformats.org/wordprocessingml/2006/main', d=new DOMParser().parseFromString(xml,'application/xml');
+      const txt=x=>[...x.getElementsByTagNameNS(W,'p')].map(q=>[...q.getElementsByTagNameNS(W,'t')].map(t=>t.textContent).join('')).join(' ').trim();
+      const tr=[...d.getElementsByTagNameNS(W,'tr')];
+      return tr.length?tr.map(r=>[...r.getElementsByTagNameNS(W,'tc')].map(txt)):[...d.getElementsByTagNameNS(W,'p')].map(q=>[txt({getElementsByTagNameNS:()=>[q]})]);
+    }
+    p+=46+nl+v.getUint16(p+30,true)+v.getUint16(p+32,true);
+  }
+  throw new Error('docx');
+}
+function wkImport(){
+  sheet(`<div class="sh"><div><b>Дайын кестені жүктеу</b><span>${wkLabel(wkMon)}</span></div><button class="x" aria-label="Жабу" onclick="closeSheet()">×</button></div>
+    <label class="btn" style="display:flex;align-items:center;justify-content:center;cursor:pointer">Word файлын таңдау
+      <input type="file" accept=".docx" style="display:none" onchange="wkFile(this)"></label>
+    <div class="mini" style="text-align:center;margin:14px 0 8px">немесе Word-тан кестені көшіріп, осында қойыңыз</div>
+    <textarea id="wkTxt" rows="5" placeholder="Осында қойыңыз" style="width:100%" onpaste="wkPaste(event)"></textarea>
+    <button class="btn gh" style="margin-top:10px" onclick="wkRead(document.getElementById('wkTxt').value.split('\\n').map(l=>l.split('\\t')))">Оқу</button>
+    <div class="note" style="margin-top:12px">Кесте бірден сақталмайды: алдымен тексересіз, содан кейін «Сақтау» басасыз.</div>`);
+}
+function wkPaste(e){ const h=e.clipboardData&&e.clipboardData.getData('text/html'), r=h&&htmlRows(h); if(r){ e.preventDefault(); wkRead(r); } }
+async function wkFile(inp){ const f=inp.files[0]; inp.value=''; if(!f) return; let r;
+  try{ r=await docxRows(f); }catch(e){ alert('Файл оқылмады. Word-та ашып, кестені көшіріп, осында қойыңыз.'); return; } wkRead(r); }
+let wkIn=null;
+function wkRead(rows){
+  const a=parseWeek(rows); if(!a.length){ alert('Кесте табылмады. Апта күндері мен «Есімі 09:00» түріндегі жазулар болуы керек.'); return; }
+  wkIn=a; const un=[...new Set(a.filter(x=>!findStaff(x.n)).map(x=>nrm(x.n)))];
+  if(!un.length){ wkApply({}); return; }
+  const act=DB.staff.filter(s=>s.active!==false), sc=(q,s)=>Math.min(...nrm(s.name).split(' ').map(y=>{ let c=0; while(c<q.length&&q[c]===y[c]) c++; return lev(q,y)-c*2; }));
+  sheet(`<div class="sh"><div><b>Бұл кім?</b><span>Мына есімдер тізімнен табылмады</span></div><button class="x" aria-label="Жабу" onclick="closeSheet()">×</button></div>
+    ${un.map(q=>`<label class="f"><span>«${escH(a.find(x=>nrm(x.n)===q).n)}» · ${a.filter(x=>nrm(x.n)===q).map(x=>SCHED_DAYS[x.d]+' '+x.t).join(', ')}</span>
+      <select class="wkun" data-q="${escH(q)}"><option value="">— таңдаңыз —</option><option value="-">Қоспау</option>${act.slice().sort((x,y)=>sc(q,x)-sc(q,y)||x.name.localeCompare(y.name,'kk')).map(s=>`<option value="${s.id}">${s.name}</option>`).join('')}</select></label>`).join('')}
+    <button class="btn" onclick="wkUn()">Жалғастыру</button>
+    <div class="mini" style="margin-top:10px">Бір рет көрсетсеңіз, келесіде өзі таниды.</div>`);
+}
+function wkUn(){ const m={}; for(const e of document.querySelectorAll('.wkun')){ if(!e.value){ alert('Әр есімге адамды таңдаңыз немесе «Қоспау» дегенді таңдаңыз.'); return; } m[e.dataset.q]=e.value; }
+  const al=Object.assign({},DB.cfg.alias||{}); for(const q in m) if(m[q]!=='-') al[q]=m[q]; DB.cfg.alias=al; save(); wkApply(m); }
+function wkApply(m){
+  const per={}, dup=[]; let n=0;
+  for(const x of wkIn){ const id=m[nrm(x.n)]||findStaff(x.n); if(!id||id==='-') continue; const p=per[id]=per[id]||{};
+    if(p[x.d]&&p[x.d]!==x.t) dup.push(staffName(id)+' · '+SCHED_DAYS[x.d]+': '+p[x.d]+' / '+x.t); else if(!p[x.d]) n++; p[x.d]=x.t; }
+  for(const id of Object.keys(per)) for(let i=0;i<7;i++) wkSet(id,i,per[id][i]||'');
+  closeSheet(); vWeek();
+  alert(`Оқылды: ${Object.keys(per).length} адам, ${n} ауысым.\nТексеріп, төмендегі «Сақтау» басыңыз.`+(dup.length?'\n\nБір күнге екі рет жазылған:\n'+dup.join('\n'):''));
 }
 function schGo(n){ const k=addDays(schDate,n); if(k<schMinDate()) return; schDate=k; render(); }
 function openDaySched(sid){
@@ -1345,7 +1511,9 @@ function vSettings(){
     <div class="pad">
       <h2 class="t">Баптаулар</h2>
       <h3 class="s">Жұмыс кестесі</h3>
+      <button class="btn" style="margin-bottom:12px" onclick="schMode='week';go('sched')">Апталық кесте — бәрі бір бетте</button>
       <div class="card">
+        <div class="mini" style="margin-bottom:10px">Төменде — бір адамға бөлек қою.</div>
         <label class="f"><span>Қызметкер</span>
           <select id="schStaff" onchange="schedSel=this.value;vSettings()">
             <option value="">— таңдаңыз —</option>
@@ -1591,14 +1759,14 @@ load(); loadBase();
 if(cloudOn()){ cloudStart(); if(AUTH.token){ document.getElementById('shellApp').style.display='flex'; boot2(); } }
 else { document.getElementById('shellApp').style.display='flex'; boot2(); }
 /* Автообновление: вышла новая версия — страница сама перезагрузится, но только когда никто ничего не вводит и всё отправлено */
-const APP_VER='2026-12-13.4';
+const APP_VER='2026-12-14.1';
 async function checkVer(){
   try{
-    if(document.hidden||TYPED||document.getElementById('ov').classList.contains('on')||!allSent()) return;
+    if(document.hidden||TYPED||wkN()||document.getElementById('ov').classList.contains('on')||!allSent()) return;
     const r=await fetch('version.json?'+Date.now(),{cache:'no-store'}); if(!r.ok) return;
     const v=(await r.json()).v; if(!v||v===APP_VER) return;
     const was=JSON.parse(sessionStorage.getItem('app_upd')||'null'); if(was&&was.v===v&&Date.now()-was.t<900000) return;
-    if(TYPED||document.getElementById('ov').classList.contains('on')||!allSent()) return;
+    if(TYPED||wkN()||document.getElementById('ov').classList.contains('on')||!allSent()) return;
     sessionStorage.setItem('app_upd',JSON.stringify({v,t:Date.now()}));
     location.replace(location.pathname+'?v='+encodeURIComponent(v));
   }catch(e){}
