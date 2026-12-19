@@ -168,6 +168,7 @@ select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,va
 .scard .m{flex:1;min-width:0;overflow-wrap:anywhere}
 .scard .m .mini{display:block;margin:1px 0 5px}
 .scard .btn{width:auto;flex:none}
+.scard .scb2{display:flex;flex-direction:column;gap:6px;flex:none}.scard .scb2 .btn{min-height:36px;padding:0 12px}
 
 /* ---------- sheet ---------- */
 .ov{position:fixed;inset:0;z-index:80;background:rgba(3,4,6,.72);display:none;align-items:flex-end;justify-content:center}
@@ -244,6 +245,9 @@ select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,va
 .seg2{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--panel);margin-bottom:14px}
 .seg2 button{min-height:42px;border-radius:9px;font-weight:600;color:var(--mut)}
 .seg2 button.on{background:var(--cy);color:#04110E}
+.seg3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--panel);margin:4px 0 14px}
+.seg3 button{min-height:42px;border-radius:9px;font-weight:600;color:var(--mut);font-size:13.5px}
+.seg3 button.on{background:var(--cy);color:#04110E}
 .wkbr{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0 12px}
 .wkbr>*{min-height:44px;border:1px solid var(--line2);border-radius:10px;background:var(--panel);font-weight:600;font-size:14px;text-align:center;width:100%;min-width:0;padding:0 4px}
 .wkbr>.on{background:var(--cy);border-color:var(--cy);color:#04110E}
@@ -882,7 +886,8 @@ function staffCard(s){
     <div class="m"><b>${s.name}</b>
       ${s.role?`<span class="mini mono">${s.role}</span>`:''}
       ${here?'<span class="badge b-ok">бүгін келді</span>':''}</div>
-    <button class="btn gh sm" onclick="editStaff('${s.id}')">Өзгерту</button>
+    <div class="scb2"><button class="btn gh sm" onclick="editStaff('${s.id}')">Өзгерту</button>
+      <button class="btn gh sm" style="color:var(--red)" onclick="delStaff('${s.id}')">Жою</button></div>
   </div>`;
 }
 const ROLES=['Официант','Бармен','Кассир','Администратор','Повар','Раннер','Хостес','Курьер','Охрана'];
@@ -906,17 +911,21 @@ function addStaff(id){
     <div class="stp"><i>2</i>Аты-жөні</div>
     <input id="stName" autocomplete="off" value="${escA(s?s.name:'')}" placeholder="Тегі Аты">
     <div class="stp"><i>3</i>Лауазымы</div>
-    <select id="stRole" onchange="document.getElementById('stRoleOwn').style.display=this.value==='__own'?'block':'none'">
+    <select id="stRole" onchange="document.getElementById('stRoleOwn').style.display=this.value==='__own'?'block':'none';stRoleHint()">
       <option value="">— таңдаңыз —</option>
       ${roleList().map(r=>`<option value="${escA(r)}" ${r.toLowerCase()===cur?'selected':''}>${escA(r)}</option>`).join('')}
       <option value="__own">Басқа…</option></select>
-    <input id="stRoleOwn" style="display:none;margin-top:8px" placeholder="Лауазымын жазыңыз">
+    <input id="stRoleOwn" style="display:none;margin-top:8px" placeholder="Лауазымын жазыңыз" oninput="document.getElementById('stRoleHint').innerHTML=roleHint(this.value)">
+    <div id="stRoleHint" class="mini" style="margin-top:8px">${roleHint(s?s.role:'')}</div>
     ${s?'':`<label class="f" style="margin:16px 0 0"><span>Бүгін жұмыста болса — сағат нешеден? (міндетті емес)</span><input type="time" id="stToday"></label>`}
     <div id="stErr"></div>
     <button class="btn" id="stSaveBtn" style="margin-top:16px" onclick="saveStaff('${id||''}')">${s?'Сақтау':'Қызметкерді қосу'}</button>
     ${s?`<button class="btn gh" style="margin-top:10px;color:var(--red)" onclick="delStaff('${id}')">Жою</button>`:''}`);
 }
 function editStaff(id){ addStaff(id); }
+const isWaiter=r=>/официант|даяшы/i.test(String(r||''));
+function roleHint(r){ if(!r) return ''; return isWaiter(r)?'✓ Официант — жалақы жүйесіне <b>өзі қосылады</b>.':'Тек Face ID: келген уақыты «Күнделік» бөлімінде көрінеді.'; }
+function stRoleHint(){ const v=document.getElementById('stRole').value, el=document.getElementById('stRoleHint'); if(el) el.innerHTML=roleHint(v==='__own'?'':v); }
 function loadImg(file){ return new Promise((ok,no)=>{ const u=URL.createObjectURL(file), im=new Image();
   im.onload=()=>{ URL.revokeObjectURL(u); ok(im); }; im.onerror=()=>{ URL.revokeObjectURL(u); no(new Error('img')); }; im.src=u; }); }
 /* Бет бүкіл суреттен ізделеді (бұрын ортасынан қиылып, тік фотода бет кесіліп қалатын) */
@@ -978,7 +987,8 @@ async function sendStaff(sid,isNew){
   if(isNew) sheet(`<div class="empty"><b>Сақталуда…</b>${nm}</div>`);
   let ok=true;
   if(cloudOn()){ clearTimeout(pushCoreT); if(pushP) await pushP; ok=await cloudPushCore(); if(ok) cloudPushPhotos(); }
-  if(ok){ if(isNew) sheet(`<div class="empty" style="padding:22px 6px 16px"><b>✓ ${nm} қосылды</b>Енді кафеде Wi-Fi-ға қосылып, өз телефонынан Face ID-де белгі қоя алады. Оған сілтемені жіберіңіз.</div>
+  if(ok){ if(isNew) sheet(`<div class="empty" style="padding:22px 6px 16px"><b>✓ ${nm} қосылды</b>Енді кафеде Wi-Fi-ға қосылып, өз телефонынан Face ID-де белгі қоя алады. Оған сілтемені жіберіңіз.
+      <div style="margin-top:10px">${s&&isWaiter(s.role)?'Официант — жалақы жүйесіне өзі қосылды.':'Келген уақыты «Күнделік» бөлімінде көрінеді.'}</div></div>
       <button class="btn" onclick="shareMy()">Сілтемені жіберу</button>
       <button class="btn gh" style="margin-top:10px" onclick="closeSheet()">Дайын</button>`); return; }
   sheet(`<div class="empty" style="padding:22px 6px 16px"><b>Әлі сақталған жоқ</b>${nm}: интернет жоқ. Бетті жаппаңыз, интернет қосылған соң қайта жіберіңіз.</div>
@@ -990,25 +1000,34 @@ async function shareMy(){
   if(navigator.share){ try{ await navigator.share({title:'Face ID',url}); }catch(e){} return; }
   try{ await navigator.clipboard.writeText(url); alert('Сілтеме көшірілді'); }catch(e){ prompt('Сілтеме:',url); }
 }
-function delStaff(id){
-  if(!confirm('Бұл қызметкерді жою керек пе? Барлық күнделік жазбалары қалады, бірақ атымен байланыс үзіледі. Официант болса — жалақы жүйесінде «уволен» болады.'))return;
+async function delStaff(id){
+  const s=DB.staff.find(x=>x.id===id); if(!s) return;
+  if(!confirm(`${s.name} — тізімнен жою керек пе?\n\nОл енді Face ID-де белгі қоя алмайды. Бұрынғы келген уақыттары сақталады.`+(isWaiter(s.role)?'\nЖалақы жүйесінде де енді шықпайды.':'')))return;
   DB.staff=DB.staff.filter(x=>x.id!==id);
-  closeSheet(); render();
+  closeSheet(); render(); saveLocal();
+  if(cloudOn()){ clearTimeout(pushCoreT); if(pushP) await pushP; const ok=await cloudPushCore();
+    alert(ok?`✓ ${s.name} жойылды`:'Интернет жоқ. Интернет қосылғанда өзі жіберіледі — бетті жаппаңыз.'); }
 }
 
 /* ================= КҮНДЕЛІК (ЖУРНАЛ) ================= */
-let logDate = todayKey();
+let logDate = todayKey(), logGrp='all';
 function vLog(){
   const d=dayOf(logDate);
-  const rows=DB.staff.map(s=>({s,r:d[s.id]||null})).sort((a,b)=>a.s.name.localeCompare(b.s.name,'kk'));
+  const grpOk=s=>logGrp==='all'||(logGrp==='w')===isWaiter(s.role);
+  const rows=DB.staff.filter(grpOk).map(s=>({s,r:d[s.id]||null}))
+    .sort((a,b)=>(!!(b.r&&b.r.in)-!!(a.r&&a.r.in))||String(a.r&&a.r.in||'').localeCompare(String(b.r&&b.r.in||''))||a.s.name.localeCompare(b.s.name,'kk'));
   document.getElementById('p-log').innerHTML = `
     <div class="pad">
       <h2 class="t">Күнделік</h2>
-      <p class="sub">Тек келу уақыты және кешігу. Кешігу себебін немесе орнына кім шыққанын жазу үшін жолды басыңыз.</p>
+      <p class="sub">Кім сағат нешеде келді және кетті — барлық қызметкерлер. Себеп жазу үшін адамды басыңыз.</p>
       ${(()=>{const n=DB.staff.filter(s=>s.active!==false&&!hasSched(s)).length;
         return n?`<div class="note warn" style="margin-bottom:12px">${n} қызметкерге кесте қойылмаған — оларға кешігу есептелмейді. Баптаулар → Жұмыс кестесі.</div>`:'';})()}
-      <label class="f" style="max-width:220px"><span>Күн</span>
-        <input type="date" value="${logDate}" onchange="logDate=this.value;render()"></label>
+      <div class="schnav">
+        <button class="btn gh sm" aria-label="Алдыңғы күн" onclick="logDate=addDays(logDate,-1);render()">‹</button>
+        <input type="date" aria-label="Күн" value="${logDate}" onchange="if(this.value){logDate=this.value;render();}">
+        <button class="btn gh sm" aria-label="Келесі күн" onclick="logDate=addDays(logDate,1);render()">›</button>
+      </div>
+      <div class="seg3">${[['all','Барлығы'],['w','Официанттар'],['o','Басқалар']].map(([v,t])=>`<button class="${logGrp===v?'on':''}" onclick="logGrp='${v}';render()">${t}</button>`).join('')}</div>
       ${notArrivedBlock(d)}
       <div class="kpis">
         <div class="kpi"><small>Келді</small><b>${rows.filter(x=>x.r&&x.r.in).length}</b></div>
@@ -1039,7 +1058,7 @@ function vLog(){
 function notArrivedBlock(d){
   if(logDate!==todayKey())return '';
   const now=new Date(), nowM=now.getHours()*60+now.getMinutes();
-  const list=DB.staff.filter(s=>s.active!==false).map(s=>({s,sc:schedFor(s.id,logDate)}))
+  const list=DB.staff.filter(s=>s.active!==false&&(logGrp==='all'||(logGrp==='w')===isWaiter(s.role))).map(s=>({s,sc:schedFor(s.id,logDate)}))
     .filter(x=>x.sc&&!(d[x.s.id]&&(d[x.s.id].in||d[x.s.id].subBy||d[x.s.id].reason)))
     .sort((a,b)=>hm2m(a.sc.start)-hm2m(b.sc.start));
   if(!list.length)return '';
@@ -1058,7 +1077,7 @@ function logRow(s,r){
   return `<div class="card" style="cursor:pointer" onclick="editLog('${s.id}')">
     <div class="rowitem" style="border:none;padding:0">
       <div class="main"><b>${s.name}</b>${s.role?` <span class="mini mono">${s.role}</span>`:''}
-        <span>${has&&r.in?('келді '+r.in):'белгі жоқ'}</span></div>
+        <span>${has&&r.in?('келді <b class="mono" style="display:inline">'+r.in+'</b>'+(r.out?' · кетті <b class="mono" style="display:inline">'+r.out+'</b>':'')):'белгі жоқ'}</span></div>
       <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap">
         ${has&&r.late?(r.excused?'<span class="badge b-amb">кешікті · дәлелді</span>':'<span class="badge b-no">кешікті</span>'):''}
         ${has&&r.subBy?`<span class="badge b-cy">орнына: ${staffName(r.subBy)}</span>`:''}
@@ -1242,7 +1261,7 @@ function vSched(){
     <div class="pad">
       <h2 class="t">Кесте</h2>
       ${schSeg()}
-      <p class="sub">Күнді таңдаңыз. Келмеген адамның орнына басқасы шықса — сол адамның астындағы «Орнына басқа адам келді» батырмасын басыңыз.</p>
+      <p class="sub">Кез келген күнді таңдаңыз — алдағы апталарды да. Бұл жерде: адам қосу, уақытын өзгерту, алып тастау. Біреу келмей, орнына басқа адам келсе — «Орнына басқа адам келді».</p>
       <div class="schnav">
         <button class="btn gh sm" aria-label="Алдыңғы күн" onclick="schGo(-1)">‹</button>
         <input type="date" aria-label="Күн" value="${k}" min="${schMinDate()}" onchange="if(this.value){schDate=this.value;render();}">
@@ -1272,7 +1291,8 @@ function vSched(){
         <div class="rowbtns" style="margin-top:8px">
           <button class="btn gh sm" onclick="openDaySched('${s.id}')">Уақытын өзгерту</button>
           <button class="btn gh sm" style="color:var(--red)" onclick="removeDaySched('${s.id}')">Алып тастау</button>
-        </div></div>`).join('')
+        </div>
+        ${replacedOf(s.id,k)?`<button class="btn gh sm" style="width:100%;margin-top:8px" onclick="clearSub('${replacedOf(s.id,k)}')">Ауыстыруды болдырмау</button>`:''}</div>`).join('')
       :'<div class="card"><div class="empty"><b>Бұл күнге ешкім жоқ</b>«+ Адам қосу» басыңыз.</div></div>'}
       <div class="note" style="margin-top:14px">Мұнда тек таңдалған күн өзгереді. Бүкіл аптаны бірден қою — жоғарыдағы «Апта».</div>
     </div>`;
@@ -1475,7 +1495,8 @@ function subSheet(title,absent,sub){
       <option value="">— таңдаңыз —</option>
       ${came.length?`<optgroup label="Бүгін келді, кестеде жоқ">${came.map(op).join('')}</optgroup>`:''}
       <optgroup label="Барлығы">${rest.map(op).join('')}</optgroup></select></label>`}
-    <label class="f"><span>Ауысым неше сағаттан?</span><input type="time" id="sbSt" value="${cur?cur.start:''}"></label>
+    <label class="f"><span>Ол сағат нешеге келеді? (келіскен уақыт)</span><input type="time" id="sbSt" value="${cur?cur.start:''}"></label>
+    <div class="mini" style="margin:-4px 0 12px">Кешігуі осы уақыттан бастап есептеледі. Келмеген адам осы күннен алынады, оған кешігу жазылмайды.</div>
     <div class="rowbtns">
       <button class="btn" onclick="saveSub()">Сақтау</button>
       ${has?`<button class="btn gh" style="color:var(--red)" onclick="clearSub('${absent}')">Ауыстыруды болдырмау</button>`:''}
@@ -1488,13 +1509,21 @@ function saveSub(){
   if(!a){ alert('Кім келмегенін таңдаңыз'); return; }
   if(!b){ alert('Орнына кім келгенін таңдаңыз'); return; }
   if(!st){ alert('Ауысымның басталу уақытын жазыңыз'); return; }
-  const r=recOf(k,a); r.subBy=b; cloudPutDay(k,a,Object.assign({},r));
-  const cur=schedFor(a,k);
-  if(!cur||cur.start!==st) setDaySched(a,k,Object.assign({},cur||{},{start:st})); else recheckLate(k);
+  /* Қарапайым: келген адамға өз ауысымы қойылады (кешігуі өз уақытымен), келмеген адам сол күннен алынады.
+     Бұрынғы ауысымдар сақталады — «Ауыстыруды болдырмау» оларды қайтарады. */
+  const r=recOf(k,a), was=r.subBy, cur=schedFor(a,k)||(r.subOrig||null), prevB=was===b?(r.subPrevB||null):schedFor(b,k);
+  if(was&&was!==b) setDaySched(was,k,r.subPrevB||null);
+  r.subBy=b; r.subOrig=cur?Object.assign({},cur):null; r.subPrevB=prevB?Object.assign({},prevB):null;
+  cloudPutDay(k,a,Object.assign({},r));
+  setDaySched(b,k,{start:st});
+  setDaySched(a,k,null);
   closeSheet(); render();
 }
 function clearSub(a){
-  const k=schDate, r=recOf(k,a); r.subBy=null;
+  const k=schDate, r=recOf(k,a), b=r.subBy, orig=r.subOrig, prevB=r.subPrevB;
+  if(!confirm(`${staffName(b)} — ${staffName(a)} орнына шығуы болдырылмасын ба?\n${staffName(a)} ауысымы қайта қойылады.`)) return;
+  if(r.subOrig!==undefined){ setDaySched(b,k,prevB||null); setDaySched(a,k,orig||null); }
+  r.subBy=null; delete r.subOrig; delete r.subPrevB;
   if(!r.in&&!r.reason&&!r.early){ delete dayOf(k)[a]; cloudPutDay(k,a,null); } else cloudPutDay(k,a,Object.assign({},r));
   recheckLate(k); closeSheet(); render();
 }
@@ -1583,7 +1612,7 @@ function addDays(k,n){ const d=new Date(k+'T00:00:00'); d.setDate(d.getDate()+n)
   return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function schedWeeks(){ const m=weekMon(todayKey()); return [0,1,2,3].map(i=>addDays(m,7*i)); }
 function wkLabel(m){ const f=k=>k.slice(8,10)+'.'+k.slice(5,7); const cur=weekMon(todayKey());
-  return (m===cur?'Осы апта':m===addDays(cur,7)?'Келесі апта':'Апта')+': '+f(m)+' – '+f(addDays(m,6)); }
+  const n=Math.round((new Date(m)-new Date(cur))/6048e5); return (n===0?'Осы апта':n===1?'Келесі апта':n>1?n+' аптадан кейін':n===-1?'Өткен апта':(-n)+' апта бұрын')+': '+f(m)+' – '+f(addDays(m,6)); }
 function schedEditor(){
   const s=DB.staff.find(x=>x.id===schedSel);
   if(!s) return '<div class="mini">Кесте қою үшін қызметкерді таңдаңыз.</div>';
@@ -1759,7 +1788,7 @@ load(); loadBase();
 if(cloudOn()){ cloudStart(); if(AUTH.token){ document.getElementById('shellApp').style.display='flex'; boot2(); } }
 else { document.getElementById('shellApp').style.display='flex'; boot2(); }
 /* Автообновление: вышла новая версия — страница сама перезагрузится, но только когда никто ничего не вводит и всё отправлено */
-const APP_VER='2026-12-14.1';
+const APP_VER='2026-12-20.1';
 async function checkVer(){
   try{
     if(document.hidden||TYPED||wkN()||document.getElementById('ov').classList.contains('on')||!allSent()) return;
