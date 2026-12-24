@@ -76,13 +76,60 @@ input{-webkit-user-select:text;user-select:text}
 .bigbtn svg{width:22px;height:22px;fill:none;stroke-width:1.8}
 .bigbtn.in{background:var(--cy);color:#fff;font-size:18px}.bigbtn svg{stroke:currentColor}
 .bigbtn.out{background:rgba(198,75,66,.1);color:var(--red)}
-.footlink{text-align:center;margin-top:18px}
-.footlink button{font-size:12px;color:var(--mut2);text-decoration:underline}
+.footlink{margin-top:18px}
+.footlink button{width:100%;min-height:48px;border:1px solid var(--line2);border-radius:14px;font-size:15px;font-weight:600;color:var(--mut)}
+.hbtn{margin-left:auto;min-width:48px;height:40px;border:1px solid var(--line2);border-radius:10px;font-weight:700;font-size:13px;background:var(--panel)}
+.help{background:#FFF6E3;border:1px solid #E6C98F;border-radius:14px;padding:14px;margin-bottom:12px;font-size:14.5px;text-align:left}
+.help b{display:block;font-size:16px;margin-bottom:5px}.help ul{margin:6px 0 0;padding-left:19px}.help .btn{margin-top:12px}
 </style>
 </head>
 <body>
 <div class="wrap" id="app"></div>
 <script>
+/* ============ ТІЛ: қазақша (негізгі) / орысша. Экрандағы дайын мәтін ғана аударылады, адам аттарына тиіспейді ============ */
+let LANG=(()=>{ try{ return localStorage.getItem('fg_lang')==='ru'?'ru':'kz'; }catch(e){ return 'kz'; } })();
+const RU={'жұмысқа келдім':'отметка на работе',
+'Бұл мен емеспін — атымды таңдау':'Это не я — выбрать своё имя',
+'Қайталау':'Повторить','Wi-Fi қажет':'Нужен Wi-Fi','Қайта тексеру':'Проверить ещё раз','Wi-Fi тексерісі':'Проверка Wi-Fi','Wi-Fi тексерілуде…':'Проверяю Wi-Fi…',
+'аты-жөніңізді таңдаңыз':'выберите своё имя',
+'Тізімнен өз атыңызды тауып, таңдаңыз. Бұл — тек бір рет, осы телефонда есте сақталады.':'Найдите себя в списке и нажмите. Это нужно один раз: телефон запомнит.',
+'Тізім бос':'Список пуст','Табылмады':'Не найдено','Сіз — {a}?':'Вы — {a}?','Сіз —':'Вы —',
+'Телефон атыңызды есте сақтайды. Келесі жолы бірден бетіңізді тексереді.':'Телефон запомнит ваше имя. В следующий раз сразу проверит лицо.',
+'Иә, бұл менмін':'Да, это я','Артқа':'Назад','Іздеу…':'Поиск…','Күте тұрыңыз…':'Подождите…',
+'Бағдарлама жүктелмеді. Wi-Fi-ды тексеріп, «Қайталау» басыңыз.':'Программа не загрузилась. Проверьте Wi-Fi и нажмите «Повторить».',
+'Интернет жоқ сияқты. Wi-Fi-ды тексеріп, «Қайталау» басыңыз.':'Похоже, нет интернета. Проверьте Wi-Fi и нажмите «Повторить».',
+'бетіңізді көрсетіңіз…':'покажите лицо…','танылды…':'узнал вас…','тексерілуде, камераға тура қараңыз…':'проверяю, смотрите прямо в камеру…',
+'Камераға рұқсат жоқ':'Нет доступа к камере',
+'«Қайталау» басыңыз да, телефон сұрағанда «Рұқсат беру» таңдаңыз. Шықпаса — сілтемені Chrome не Safari-де ашыңыз.':'Нажмите «Повторить», а когда телефон спросит, выберите «Разрешить». Если не вышло, откройте ссылку в Chrome или Safari.',
+'Бетіңіз көрінбейді':'Лица не видно','Телефонды бет деңгейінде ұстаңыз':'Держите телефон на уровне лица','Жарық жерге барыңыз':'Встаньте там, где светло',
+'Телефонда басқа адам таңдалған':'В телефоне выбран другой человек','Бетіңіз танылмай тұр':'Лицо не узнаётся',
+'Жарық жерде, камераға тура қараңыз':'Встаньте на свет и смотрите прямо в камеру','Көзілдірік пен бас киімді шешіңіз':'Снимите очки и головной убор',
+'Көмектеспесе, әкімшіге айтыңыз: Face Guard → «Бүгін» → «Бетін қайта түсіру».':'Если не помогло, скажите администратору: Face Guard → «Сегодня» → «Снять лицо заново».',
+'Бүгін келуіңіз белгіленген':'Сегодня вы уже отмечены','Кетуді белгілеу қажет емес.':'Уход отмечать не нужно.','КЕЛДІМ':'Я ПРИШЁЛ(-ШЛА)',
+'Сақтау мүмкін болмады. Интернетті тексеріп, қайталаңыз.':'Не получилось сохранить. Проверьте интернет и повторите.',
+'Белгіленді — КЕЛДІҢІЗ':'Отмечено — ВЫ ПРИШЛИ','Белгіленді — КЕТТІҢІЗ':'Отмечено — ВЫ УШЛИ','Болды, бетті жаба беріңіз.':'Готово, страницу можно закрыть.',
+'Интернет жоқ. Кафе Wi-Fi-ына қосылып, «Қайта тексеру» басыңыз.':'Нет интернета. Подключитесь к Wi-Fi кафе и нажмите «Проверить ещё раз».',
+'Кафе Wi-Fi-ы әлі тіркелмеген. Әкімшіге айтыңыз.':'Wi-Fi кафе ещё не добавлен. Скажите администратору.',
+'Телефон қазір кафе Wi-Fi-ында емес. Wi-Fi-ды қосып, мобильді интернетті және VPN-ді өшіріңіз.':'Телефон сейчас не в Wi-Fi кафе. Включите Wi-Fi, выключите мобильный интернет и VPN.',
+'Сіздің жазбаңыз табылмады. Қайта таңдаңыз.':'Ваша запись не найдена. Выберите имя ещё раз.',
+'Бетіңіз әлі түсірілмеген. Әкімшіге айтыңыз: «Қызметкерлер» → сіздің атыңыз → «Бетін қайта түсіру».':'Ваше лицо ещё не снято. Скажите администратору: «Сотрудники» → ваше имя → «Снять лицо заново».',
+'Камера дайындалуда…':'Включаю камеру…','Бағдарлама жүктелуде. Бұл — тек бірінші рет, бір минутқа дейін.':'Программа загружается. Так только в первый раз, до минуты.',
+'расталсын ба?':'подтвердить?','Сақталуда…':'Сохраняю…','Сіз тізімнен табылмадыңыз. Әкімшіге айтыңыз немесе атыңызды қайта таңдаңыз.':'Вас нет в списке. Скажите администратору или выберите имя ещё раз.',
+'Кешігу белгіленді':'Отмечено опоздание','Уақытында келдіңіз':'Вы пришли вовремя','{a} мин кешіктіңіз':'Опоздание {a} мин','Ауысым аяқталды. Рақмет!':'Смена закончена. Спасибо!','Жүктелуде…':'Загружаю…','Жүктелуде… ({a}':'Загружаю… ({a}'};
+const RUK=Object.keys(RU).filter(k=>k.includes('{')).map(k=>{ const n=[]; return [new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{(\w)\}/g,(_,x)=>{ n.push(x); return '([\\s\\S]*?)'; })+'$'),RU[k],n]; });
+function tr(s){ if(LANG!=='ru'||!s) return s; const a=String(s), q0=a.trim(); let q=q0; if(!q) return s;
+  let v=RU[q]; if(v===undefined&&/\s\s/.test(q)&&!/^\S.*\n\n/.test(q)) q=q.replace(/\s+/g,' '); if(v===undefined) v=RU[q]; if(v===undefined) for(const [re,to,n] of RUK){ const m=q.match(re); if(m){ v=to.replace(/\{(\w)\}/g,(_,x)=>tr(m[n.indexOf(x)+1])); break; } }
+  return v===undefined?s:a.replace(q0,()=>v); }
+function trNode(n){
+  if(n.nodeType===3){ const p=n.parentElement; if(!p||p.closest('[data-notr],script,style,textarea')) return; const v=tr(n.nodeValue); if(v!==n.nodeValue) n.nodeValue=v; return; }
+  if(n.nodeType!==1||n.closest('[data-notr]')) return;
+  for(const e of [n,...n.querySelectorAll('[placeholder],[aria-label],optgroup')]) for(const a of ['placeholder','aria-label','label']) if(e.hasAttribute&&e.hasAttribute(a)){ const o=e.getAttribute(a), v=tr(o); if(v!==o) e.setAttribute(a,v); }
+  const w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT); let x; while(x=w.nextNode()) trNode(x);
+}
+if(LANG==='ru') new MutationObserver(l=>{ for(const m of l){ if(m.type==='characterData') trNode(m.target); else m.addedNodes.forEach(trNode); } }).observe(document.body,{childList:true,subtree:true,characterData:true});
+{ const A=window.alert, C=window.confirm, P=window.prompt; window.alert=m=>A.call(window,tr(m)); window.confirm=m=>C.call(window,tr(m)); window.prompt=(m,d)=>P.call(window,tr(m),d); }
+function setLang(l){ try{ localStorage.setItem('fg_lang',l); }catch(e){} location.reload(); }
+addEventListener('DOMContentLoaded',()=>{ document.documentElement.lang=LANG==='ru'?'ru':'kk'; const b=document.getElementById('langBtn'); if(b) b.textContent=LANG==='ru'?'ҚАЗ':'РУС'; if(LANG==='ru') trNode(document.body); });
 /* ============ Supabase (общий проект с кіоском Face Guard) ============ */
 const SUPABASE_URL='https://iurclpqmjnrzmyhspzcr.supabase.co';
 const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml1cmNscHFtam5yem15aHNwemNyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg5NDE1ODksImV4cCI6MjEwNDUxNzU4OX0.GBmcKXVlYh8nri2-20XrwlRh93BxLUXrXiSc8IH4ISc';
@@ -175,11 +222,12 @@ const ICON_FACE='<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6l7-3z"/>';
 function header(sub){
   return `<div class="top">
     <div class="logo"><svg viewBox="0 0 24 24">${ICON_FACE}</svg></div>
-    <div><b>FACE ID</b><span>${sub||'жеке белгілеу'}</span></div>
+    <div><b>FACE ID</b><span>${sub||'жұмысқа келдім'}</span></div>
+    <button class="hbtn" data-notr onclick="setLang(LANG==='ru'?'kz':'ru')">${LANG==='ru'?'ҚАЗ':'РУС'}</button>
   </div>`;
 }
 function footSwitch(){
-  return MY_ID?`<div class="footlink"><button onclick="resetMe()">Мен емеспін / ауыстыру</button></div>`:'';
+  return MY_ID?`<div class="footlink"><button onclick="resetMe()">Бұл мен емеспін — атымды таңдау</button></div>`:'';
 }
 function renderLoading(txt){
   app().innerHTML = header()+`<div class="center"><div class="spin"></div><div class="hint">${txt}</div></div>`;
@@ -223,7 +271,7 @@ function confirmPick(id){
   const s=STAFF.find(x=>x.id===id); if(!s) return;
   app().innerHTML = header()+`<div class="center">
     <div class="big">Сіз — ${s.name}?</div>
-    <div class="hint">Телефон сіздің атыңызды есте сақтайды — келесі жолы бірден бетіңізді тексереді. Қателессеңіз, төмендегі «Мен емеспін / ауыстыру» батырмасы бар.</div>
+    <div class="hint">Телефон атыңызды есте сақтайды. Келесі жолы бірден бетіңізді тексереді.</div>
     <button class="btn" style="max-width:260px" onclick="savePick('${id}')">Иә, бұл менмін</button>
     <button class="btn gh" style="max-width:260px" onclick="renderPick()">Артқа</button>
   </div>`;
@@ -235,8 +283,7 @@ async function savePick(id){
   checkGateAndProceed();
 }
 function resetMe(){
-  if(!confirm('Аты-жөнді ауыстыру керек пе?')) return;
-  MY_ID=null;
+  stopScan(); MY_ID=null;
   try{ localStorage.removeItem(MKEY); }catch(e){}
   renderPick();
 }
@@ -244,13 +291,17 @@ function resetMe(){
 /* ============ Wi-Fi gate ============ */
 async function checkGateAndProceed(){
   renderLoading('Wi-Fi тексерілуде…');
-  let ip;
-  try{ ip=await myIP(); }catch(e){ renderBlocked('Интернет байланысы жоқ. Wi-Fi-ға қосылып, қайталаңыз.'); return; }
-  // Қай желіден ашылғанын базаға хабарлау: әкімші оны алыстан қоса алады,
-  // ал тізім бос болса — бір желіден 3 қызметкер ашқанда ол өзі қосылады.
-  try{ const h=await rpc('fg_phone_hello',{p_sid:MY_ID,p_ip:ip}); if(h&&h.added){ await pullCore(); } }catch(e){}
-  if(!CFG.wifiIPs||!CFG.wifiIPs.length){ renderBlocked('Кафе Wi-Fi-ы әлі тіркелмеген. Кафе Wi-Fi-ына қосылған 3 қызметкер осы бетті ашқанда, ол өздігінен тіркеледі. Біраздан соң «Қайта тексеру» басыңыз.'); return; }
-  if(!CFG.wifiIPs.includes(ip)){ renderBlocked('Кафедегі Wi-Fi-ға қосылыңыз (мобильді интернетте істемейді).'); return; }
+  const ok=ip=>!!ip&&(CFG.wifiIPs||[]).includes(ip);
+  // Қай желіден ашылғанын сервердің өзі көреді — бөгде сервиске тәуелді емеспіз (VPN, iPhone қате адрес берсе де).
+  let srv=null, ip=null, net=false;
+  try{ const h=await rpc('fg_phone_hello',{p_sid:MY_ID,p_ip:null}); net=true; srv=h&&h.srv; if(h&&h.added) await pullCore(); }catch(e){}
+  if(!ok(srv)){
+    try{ ip=await myIP(); net=true; }catch(e){}
+    if(ip&&ip!==srv){ try{ const h=await rpc('fg_phone_hello',{p_sid:MY_ID,p_ip:ip}); if(h){ srv=h.srv||srv; if(h.added) await pullCore(); } }catch(e){} }
+  }
+  if(!net){ renderBlocked('Интернет жоқ. Кафе Wi-Fi-ына қосылып, «Қайта тексеру» басыңыз.'); return; }
+  if(!CFG.wifiIPs||!CFG.wifiIPs.length){ renderBlocked('Кафе Wi-Fi-ы әлі тіркелмеген. Әкімшіге айтыңыз.'); return; }
+  if(!ok(srv)&&!ok(ip)){ renderBlocked('Телефон қазір кафе Wi-Fi-ында емес. Wi-Fi-ды қосып, мобильді интернетті және VPN-ді өшіріңіз.'); return; }
   startScan();
 }
 
@@ -281,16 +332,17 @@ function ensureModels(){
 async function startScan(){
   const me=STAFF.find(x=>x.id===MY_ID);
   if(!me){ renderError('Сіздің жазбаңыз табылмады. Қайта таңдаңыз.','resetMe()'); return; }
-  if(!me.descriptor){ renderError('Сіздің бетіңіз жүйеде тіркелмеген. Әкімшіге айтыңыз.'); return; }
-  renderLoading(modelsReady?'Камера дайындалуда…':'Бет тану бағдарламасы жүктелуде (бір рет, ~7 МБ)…<br>Загружается распознавание лица (один раз, ~7 МБ)…');
+  if(!me.descriptor){ renderError('Бетіңіз әлі түсірілмеген. Әкімшіге айтыңыз: «Қызметкерлер» → сіздің атыңыз → «Бетін қайта түсіру».'); return; }
+  renderLoading(modelsReady?'Камера дайындалуда…':'Бағдарлама жүктелуде. Бұл — тек бірінші рет, бір минутқа дейін.');
   try{
     await Promise.race([ensureModels(), new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),90000))]);
   }catch(e){
     MODELS_LOADING=null; // келесі әрекетте қайта жүктеу
-    renderError('Бет тану бағдарламасы жүктелмеді. Wi-Fi-ды тексеріп, «Қайталау» басыңыз. / Не загрузилось распознавание лица — нажмите «Қайталау».<br><span style="font-size:11px;opacity:.6">код: '+String(e&&e.message||e).slice(0,80)+'</span>','startScan()');
+    renderError('<div>Бағдарлама жүктелмеді. Wi-Fi-ды тексеріп, «Қайталау» басыңыз.</div><span style="font-size:11px;opacity:.6">код: '+String(e&&e.message||e).slice(0,80)+'</span>','startScan()');
     return;
   }
-  app().innerHTML = header(me.name)+`
+  app().innerHTML = header()+`
+    <div class="big" style="text-align:center;margin-bottom:12px" data-notr>${me.name}</div>
     <div class="scanwrap" id="sw">
       <video id="vid" autoplay muted playsinline></video>
       <div class="foundring" id="ring"></div>
@@ -302,33 +354,50 @@ async function startScan(){
     document.getElementById('vid').srcObject=stream;
   }catch(e){
     app().innerHTML = header()+`<div class="center">
-      <div class="hint">Камераға рұқсат жоқ. Браузер баптауларынан рұқсат беріңіз.</div>
+      <div class="big">Камераға рұқсат жоқ</div>
+      <div class="hint">«Қайталау» басыңыз да, телефон сұрағанда «Рұқсат беру» таңдаңыз. Шықпаса — сілтемені Chrome не Safari-де ашыңыз.</div>
       <button class="btn" style="max-width:220px" onclick="startScan()">Қайталау</button></div>`+footSwitch();
     return;
   }
-  stableCount=0;
+  stableCount=0; LASTD=[]; MISS=0; NOFACE=0; HELPED='';
   clearInterval(scanTimer); scanTimer=setInterval(scanTick,650);
 }
 function stopScan(){ clearInterval(scanTimer); scanTimer=null; if(stream){stream.getTracks().forEach(t=>t.stop()); stream=null;} }
+/* Бір кадр емес, соңғы 4 кадрдың орташасы салыстырылады — жарық пен қозғалысқа төзімді */
+let LASTD=[], MISS=0, NOFACE=0, HELPED='', BUSY=false;
+const eu=(a,b)=>faceapi.euclideanDistance(a,b);
+function help(kind,html){ if(HELPED===kind) return; HELPED=kind; const z=document.getElementById('rz'); if(z){ z.innerHTML=html; if(html) z.scrollIntoView({block:'nearest'}); } }
 async function scanTick(){
-  const vid=document.getElementById('vid'); if(!vid||vid.readyState<2) return;
-  const st=document.getElementById('st'), ring=document.getElementById('ring');
+  if(BUSY) return; const vid=document.getElementById('vid'); if(!vid||vid.readyState<2) return;
+  const st=document.getElementById('st'), ring=document.getElementById('ring'), me=STAFF.find(x=>x.id===MY_ID); if(!me) return;
+  BUSY=true;
   try{
-    const det=await faceapi.detectSingleFace(vid,new faceapi.TinyFaceDetectorOptions({inputSize:224}))
+    const det=await faceapi.detectSingleFace(vid,new faceapi.TinyFaceDetectorOptions({inputSize:320,scoreThreshold:.4}))
       .withFaceLandmarks().withFaceDescriptor();
-    if(!det){ stableCount=0; if(ring)ring.classList.remove('on'); if(st)st.textContent='бетіңізді көрсетіңіз…'; return; }
-    const me=STAFF.find(x=>x.id===MY_ID);
-    const d=faceapi.euclideanDistance(det.descriptor, me.descriptor);
+    if(!scanTimer||document.getElementById('vid')!==vid) return;
+    if(!det){ stableCount=0; LASTD=[]; if(ring)ring.classList.remove('on'); if(st)st.textContent='бетіңізді көрсетіңіз…';
+      if(++NOFACE===10) help('noface','<div class="help"><b>Бетіңіз көрінбейді</b><ul><li>Телефонды бет деңгейінде ұстаңыз</li><li>Жарық жерге барыңыз</li></ul></div>'); return; }
+    NOFACE=0; const one=Array.from(det.descriptor); LASTD.push(one); if(LASTD.length>4) LASTD.shift();
+    const mean=one.map((_,i)=>LASTD.reduce((q,x)=>q+x[i],0)/LASTD.length), d=Math.min(eu(one,me.descriptor),eu(mean,me.descriptor));
     if(d<=CFG.matchThreshold){
-      stableCount++;
+      stableCount++; MISS=0;
       if(ring)ring.classList.add('on');
       if(st)st.textContent='танылды…';
       if(stableCount>=2) confirmFace();
-    } else { stableCount=0; if(ring)ring.classList.remove('on'); if(st)st.textContent='бет сәйкес келмейді'; }
-  }catch(e){}
+    } else {
+      stableCount=0; MISS++; if(ring)ring.classList.remove('on'); if(st)st.textContent='тексерілуде, камераға тура қараңыз…';
+      if(MISS<4) return;
+      // Телефон басқа адамды есте сақтап қалған болуы мүмкін — беті кімге келетінін өзі ұсынады
+      const o=STAFF.filter(x=>x.id!==MY_ID&&x.descriptor&&x.descriptor.length===128).map(x=>[eu(mean,x.descriptor),x]).sort((a,b)=>a[0]-b[0])[0];
+      if(o&&o[0]<=CFG.matchThreshold*.9){ help('who'+o[1].id,`<div class="help"><b>Телефонда басқа адам таңдалған</b><div>Сіз — <b style="display:inline" data-notr>${o[1].name}</b>?</div>
+        <button class="btn" onclick="stopScan();savePick('${o[1].id}')">Иә, бұл менмін</button></div>`); }
+      else if(MISS>=7) help('miss',`<div class="help"><b>Бетіңіз танылмай тұр</b><ul><li>Жарық жерде, камераға тура қараңыз</li><li>Көзілдірік пен бас киімді шешіңіз</li></ul>
+        <div style="margin-top:9px">Көмектеспесе, әкімшіге айтыңыз: Face Guard → «Бүгін» → «Бетін қайта түсіру».</div></div>`);
+    }
+  }catch(e){} finally{ BUSY=false; }
 }
 function confirmFace(){
-  clearInterval(scanTimer);
+  clearInterval(scanTimer); scanTimer=null; HELPED='';
   const me=STAFF.find(x=>x.id===MY_ID);
   const k=TODAY||todayKey(), rec=(DAYS[k]&&DAYS[k][me.id])||{};
   // Тек КЕЛУ белгіленеді. Бүгін белгіленіп қойса — қайта белгілеу жоқ.
@@ -345,7 +414,7 @@ function confirmFace(){
   document.getElementById('rz').innerHTML = `
     <div class="resultcard">
       <div class="nm">${me.name}</div>
-      <div class="tm">${nowHM()} · келуді белгілеу</div>
+      <div class="tm">${nowHM()}</div>
     </div>
     <div class="bigbtns" style="grid-template-columns:1fr">
       <button class="bigbtn in" onclick="mark('in')">
@@ -382,7 +451,6 @@ function renderFlash(kind,name,sid,k,patch){
     const d=hm2m(patch.in)-hm2m(sch.start);
     bad=!!patch.late;
     info=bad?`${d} мин кешіктіңіз`:'Уақытында келдіңіз';
-    if(sch.end) info+=` · ауысым ${sch.end}-де бітеді`;
   } else if(sch&&!isIn&&patch){
     bad=!!patch.early;
     info=bad?`Ерте кету белгіленді (ауысым ${sch.end}-де бітеді)`:'Ауысым аяқталды. Рақмет!';
@@ -390,10 +458,10 @@ function renderFlash(kind,name,sid,k,patch){
   app().innerHTML = header()+`<div class="center">
     <div class="ic">
       <svg viewBox="0 0 24 24" style="stroke:var(--grn)">${ICON_OK}</svg></div>
-    <div class="big">${isIn?'Сәтті тіркелді — КЕЛДІ':'Сәтті тіркелді — КЕТТІ'}</div>
+    <div class="big">${isIn?'Белгіленді — КЕЛДІҢІЗ':'Белгіленді — КЕТТІҢІЗ'}</div>
     <div class="hint">${name} · ${(patch&&patch.in)||nowHM()}</div>
     ${info?`<div class="hint" style="margin-top:8px;font-weight:600;color:${bad?'var(--red)':'var(--grn)'}">${info}</div>`:''}
-    <div class="hint" style="margin-top:6px">Қажет болғанда осы бетке қайта оралыңыз.</div>
+    <div class="hint" style="margin-top:6px">Болды, бетті жаба беріңіз.</div>
   </div>`+footSwitch();
 }
 
@@ -410,7 +478,7 @@ async function main(){
     try{ await pullCore(); err=null; break; }
     catch(e){ err=e; if(i<2){ renderLoading('Жүктелуде… ('+(i+2)+'/3)'); await new Promise(r=>setTimeout(r,1500)); } }
   }
-  if(err){ const e=err; renderError('Деректі жүктеу мүмкін болмады. Интернетті (Wi-Fi) тексеріп, «Қайталау» басыңыз. / Не удалось загрузить. Проверьте интернет и нажмите «Қайталау».<br><span style="font-size:11px;opacity:.6">код: '+((e&&e.name==='AbortError')?'timeout':String(e&&e.message||e)).slice(0,80)+'</span>'); return; }
+  if(err){ const e=err; renderError('<div>Интернет жоқ сияқты. Wi-Fi-ды тексеріп, «Қайталау» басыңыз.</div><span style="font-size:11px;opacity:.6">код: '+((e&&e.name==='AbortError')?'timeout':String(e&&e.message||e)).slice(0,80)+'</span>'); return; }
   if(!MY_ID || !STAFF.find(x=>x.id===MY_ID)){ renderPick(); return; }
   await checkGateAndProceed();
 }

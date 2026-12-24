@@ -241,6 +241,31 @@ select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,va
 .pickrow b{font-size:14px;font-weight:600}
 
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* ---------- басты бет ---------- */
+@media(max-width:480px){.hstat{padding:6px 9px;font-size:11px}.htitle b{font-size:13.5px;letter-spacing:0}.hb{gap:8px}}
+.hbtn{min-width:44px;height:40px;padding:0 10px;border:1px solid var(--line2);border-radius:10px;background:var(--panel);font-weight:700;font-size:12.5px;display:grid;place-items:center;flex:none}
+.hbtn svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8}
+.hbtn.on{color:var(--cy);border-color:var(--cy)}
+.tasks{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 18px}
+.task{display:flex;flex-direction:column;gap:9px;align-items:flex-start;text-align:left;padding:15px 14px;min-height:104px;border-radius:15px;border:1px solid var(--line2);background:var(--panel);font-weight:700;font-size:15px;line-height:1.3}
+.task svg{width:25px;height:25px;stroke:var(--cy);fill:none;stroke-width:1.8}
+.task:active{background:var(--panel2)}
+.al{border-radius:15px;border:1px solid rgba(255,181,71,.45);background:var(--amb-l);padding:14px;margin-bottom:12px}
+.al.r{border-color:rgba(255,90,95,.5);background:var(--red-l)}
+.al>b{display:block;font-size:16px;line-height:1.35;margin-bottom:3px}
+.al p{margin:0 0 10px;font-size:14px;color:var(--ink);opacity:.85}
+.al .who{border-top:1px solid rgba(255,255,255,.12);padding:11px 0 12px}.al .who:last-child{padding-bottom:0}
+.al .who>b{display:block;font-size:15px}.al .who .mini{color:var(--ink);opacity:.75;margin-bottom:9px}
+.mini{font-size:13px}
+.cam{position:relative;width:100%;max-width:300px;aspect-ratio:3/4;margin:0 auto 10px;border-radius:18px;overflow:hidden;background:#000}
+.cam video{width:100%;height:100%;object-fit:cover}.cam.me video{transform:scaleX(-1)}
+.cam::after{content:'';position:absolute;inset:12% 17% 20%;border:3px dashed rgba(255,255,255,.65);border-radius:50%}
+.cam.ok::after{border:4px solid var(--grn)}
+.camst{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:10px;background:rgba(0,0,0,.7);text-align:center;font-weight:600;font-size:14.5px}
+.wkt button.s{outline:3px solid var(--amb);outline-offset:-1px;z-index:2;position:relative}
+.wkpick{position:fixed;left:0;right:0;bottom:calc(var(--nav) + env(safe-area-inset-bottom));z-index:44;background:var(--bg2);border-top:2px solid var(--amb);padding:11px 14px 12px}
+.wkpick .hd{display:flex;align-items:center;gap:10px;margin-bottom:9px}.wkpick .hd b{flex:1;font-size:15px}
+.wkpick .wkbr{margin:0}
 /* ---------- апталық кесте ---------- */
 .seg2{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--panel);margin-bottom:14px}
 .seg2 button{min-height:42px;border-radius:9px;font-weight:600;color:var(--mut)}
@@ -270,10 +295,13 @@ select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,va
     <div class="logo" onclick="devTapLogo()"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></div>
     <div class="htitle"><b>FACE GUARD</b><span id="orgTag">zhaksylyk</span></div>
     <div class="hstat"><span class="dot" id="syncDot" style="background:var(--mut2)"></span><span id="syncTxt">—</span></div>
+    <button class="hbtn" id="langBtn" data-notr onclick="setLang(LANG==='ru'?'kz':'ru')">РУС</button>
+    <button class="hbtn" id="setBtn" aria-label="Баптаулар" onclick="go('settings')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg></button>
   </div>
   <nav class="tabs" id="tabs"></nav>
 </header>
 <main>
+  <section class="page" id="p-home"></section>
   <section class="page" id="p-kiosk"></section>
   <section class="page" id="p-staff"></section>
   <section class="page" id="p-sched"></section>
@@ -291,6 +319,83 @@ select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,va
    Отдельный продукт поверх общей базы Supabase с системой «Жаксылык»
    ============================================================ */
 
+/* ============ ТІЛ: қазақша (негізгі) / орысша. Экрандағы дайын мәтін ғана аударылады, адам аттарына тиіспейді ============ */
+let LANG=(()=>{ try{ return localStorage.getItem('fg_lang')==='ru'?'ru':'kz'; }catch(e){ return 'kz'; } })();
+const RU={'Дс':'Пн','Сс':'Вт','Бс':'Чт','Жм':'Пт','Сн':'Сб','Жс':'Вс','Дс, {a}':'Пн, {a}','Сс, {a}':'Вт, {a}','Бс, {a}':'Чт, {a}','Жм, {a}':'Пт, {a}','Сн, {a}':'Сб, {a}','Жс, {a}':'Вс, {a}',
+'дүйсенбі':'понедельник','сейсенбі':'вторник','сәрсенбі':'среда','бейсенбі':'четверг','жұма':'пятница','сенбі':'суббота','жексенбі':'воскресенье',
+'тек осы телефонда':'только на этом телефоне','сақталды':'сохранено','сақталуда':'сохраняю','байланыс жоқ':'нет связи','жіберілуде':'отправляю','өшірулі':'выключено','кіру керек':'нужно войти',
+'жүйеге кіру':'вход','Пошта':'Почта','Құпиясөз':'Пароль','Кіру':'Войти','Кіріп жатыр…':'Вхожу…','Пошта мен құпиясөзді жазыңыз':'Введите почту и пароль','Пошта немесе құпиясөз қате':'Неверная почта или пароль','Интернет жоқ. Қайталап көріңіз.':'Нет интернета. Попробуйте ещё раз.',
+'Бүгін':'Сегодня','Бүгін,':'Сегодня,','Кесте':'График','Қызметкерлер':'Сотрудники','Күнделік':'Журнал','Баптаулар':'Настройки',
+'Келді: {a} · кестеде: {b}':'Пришли: {a} · по графику: {b}','Келді: {a}':'Пришли: {a}',
+'Осы аптаға кесте қойылмаған':'На эту неделю нет графика','Кесте жоқ болса, официанттардың кешігуі есептелмейді.':'Без графика опоздания официантов не считаются.','Осы аптаның кестесін қою':'Поставить график на эту неделю',
+'Келесі аптаға кесте әлі жоқ':'На следующую неделю графика ещё нет','Келесі аптаның кестесін қою':'Поставить график на следующую неделю',
+'Кешігіп жатыр · {a}':'Опаздывают · {a}','Келді, бірақ Face ID танымады':'Пришёл(-ла), но Face ID не узнал','кесте бойынша {a}':'по графику {a}',
+'Орнына басқа адам келді':'Вместо одного пришёл другой','Келді деп белгілеу':'Отметить приход','Бетін қайта түсіру':'Снять лицо заново',
+'Face ID белгі қоймаған · {a}':'Face ID не отметил · {a}','Бүгін кафеде Face ID ашты, бірақ белгісі жоқ. Беті танылмаса, қайта түсіріңіз.':'Сегодня открывали Face ID в кафе, но отметки нет. Если лицо не узнаётся, снимите его заново.',
+'Кестеде жоқ, бірақ келді · {a}':'Нет в графике, но пришли · {a}','Келді, бірақ кестеде жоқ · {a}':'Пришли, но нет в графике · {a}',
+'Біреудің орнына келді':'Пришёл(-ла) вместо другого','Өз ауысымы':'Своя смена','Апталық кестені қою':'Поставить график на неделю','Жаңа қызметкер қосу':'Добавить сотрудника','Кім сағат нешеде келді':'Кто во сколько пришёл','Face ID сілтемесін жіберу':'Отправить ссылку на Face ID',
+'Сағат нешеде келді?':'Во сколько пришёл(-ла)?','Сақтау':'Сохранить','Уақытын жазыңыз':'Укажите время','Табылмады':'Не найдено','Қызметкерлер жоқ':'Сотрудников нет',
+'Барлығы {a} адам':'Всего {a} чел.','+ Қызметкер қосу':'+ Добавить сотрудника','Тізім бос':'Список пуст','Алғашқы қызметкерді қосыңыз.':'Добавьте первого сотрудника.','фото жоқ':'нет фото','бүгін келді':'сегодня пришёл(-ла)','Өзгерту':'Изменить','Жою':'Удалить',
+'Қызметкер':'Сотрудник','Жаңа қызметкер':'Новый сотрудник','өзгерту':'изменить','3 қадам: беті · аты-жөні · лауазымы':'3 шага: лицо · имя · должность','Беті':'Лицо','Аты-жөні':'Имя и фамилия','Лауазымы':'Должность','Бетін түсіру':'Снять лицо','Галереядан фото алу':'Взять фото из галереи',
+'Бет ізделуде, күте тұрыңыз…':'Ищу лицо, подождите…','✓ Бет танылды. Бірақ «Бетін түсіру» арқылы түсірілген бет жақсырақ танылады.':'✓ Лицо найдено. Но если снять кнопкой «Снять лицо», Face ID узнаёт лучше.',
+'Суретте бет табылмады. Жақынырақ, жарық жерде, тура қарап қайта түсіріңіз.':'На фото не нашлось лица. Снимите ближе, при свете, взгляд прямо.','Бұл сурет ашылмады — «Бетін түсіру» басыңыз.':'Это фото не открылось. Нажмите «Снять лицо».','Жүктелмеді — интернетті тексеріп, суретті қайта таңдаңыз.':'Не загрузилось. Проверьте интернет и выберите фото ещё раз.',
+'Басқа адамды түсіру':'Снимаю другого','Өзімді түсіру':'Снимаю себя','Камера қосылуда…':'Включаю камеру…','Дайындалуда… Бірінші рет бір минутқа дейін.':'Подготовка… В первый раз до минуты.','Бетті шеңберге келтіріңіз. Жарық жерде, көзілдіріксіз, бас киімсіз.':'Лицо в круге. На свету, без очков и головного убора.',
+'Камераға рұқсат жоқ. Браузер сұрағанда «Рұқсат беру» басыңыз немесе төменде галереядан фото алыңыз.':'Нет доступа к камере. Когда браузер спросит, нажмите «Разрешить» или возьмите фото из галереи ниже.','Жүктелмеді — интернетті тексеріп, қайта басыңыз.':'Не загрузилось. Проверьте интернет и нажмите ещё раз.',
+'Бет көрінбейді — камераға қараңыз':'Лица не видно. Смотрите в камеру','Жақынырақ келіңіз':'Подойдите ближе','Қозғалмай, тура қараңыз':'Не двигайтесь, смотрите прямо','Қозғалмаңыз… {a}':'Не двигайтесь… {a}',
+'✓ Беті сақталуға дайын':'✓ Лицо снято','Сақталуда…':'Сохраняю…','✓ Беті жаңартылды':'✓ Лицо обновлено','Интернет жоқ':'Нет интернета','Енді өз телефонынан Face ID-ді қайта ашсын.':'Теперь пусть откроет Face ID на своём телефоне.','Бетті жаппаңыз — интернет қосылғанда өзі жіберіледі.':'Не закрывайте страницу: отправится само, когда появится интернет.','Дайын':'Готово',
+'Толтырылмаған: {a}':'Не заполнено: {a}','Толтырылмаған:':'Не заполнено:','беті':'лицо','аты-жөні':'имя','лауазымы':'должность',
+'✓ {a} қосылды':'✓ {a}: добавлено','Енді оған Face ID сілтемесін жіберіңіз. Ол кафе Wi-Fi-ында ашып, тізімнен өз атын таңдайды.':'Теперь отправьте ему ссылку на Face ID. Открыть её нужно в Wi-Fi кафе и выбрать своё имя.',
+'Официант — жалақы жүйесіне өзі қосылды.':'Официант — в расчёт зарплаты добавлен сам.','Келген уақыты «Күнделік» бөлімінде көрінеді.':'Время прихода видно в «Журнале».','Сілтемені жіберу':'Отправить ссылку','Кестесін қою':'Поставить график',
+'Әлі сақталған жоқ':'Ещё не сохранено','{a}: интернет жоқ. Бетті жаппаңыз, интернет қосылған соң қайта жіберіңіз.':'{a}: нет интернета. Не закрывайте страницу и отправьте ещё раз, когда он появится.','Қайта жіберу':'Отправить ещё раз',
+'✓ {a}: беті жаңартылды':'✓ {a}: лицо обновлено','Сілтеме көшірілді':'Ссылка скопирована','Сілтеме:':'Ссылка:','Интернет жоқ. Интернет қосылғанда өзі жіберіледі — бетті жаппаңыз.':'Нет интернета. Отправится само, когда он появится; не закрывайте страницу.',
+'Уақытын түзету немесе себеп жазу үшін адамды басыңыз.':'Нажмите на человека, чтобы поправить время или записать причину.','Бұл аптаға кесте қойылмаған':'На эту неделю нет графика','Сондықтан кешігу есептелмейді.':'Поэтому опоздания не считаются.','Кестені қою':'Поставить график',
+'Келді':'Пришли','Кешікті (есептеледі)':'Опоздали (считается)','Дәлелді себеппен':'По уважительной причине','Орнына шықты':'Вышли на замену','Қызметкер жоқ':'Нет сотрудников','Excel экспорт':'Выгрузка в Excel','Кез келген қызметкер бойынша, кез келген кезең үшін — керек болғанда ғана, автоматты емес.':'По любому сотруднику за любой период, когда нужно.',
+'Барлығы (жеке парақтар)':'Все (отдельные листы)','Бастап':'С','Дейін':'По','Жүктеу (.xlsx)':'Скачать (.xlsx)','Барлығы':'Все','Официанттар':'Официанты','Басқалар':'Остальные',
+'Әлі келмегендер · {a}':'Ещё не пришли · {a}','ауысым {a}':'смена {a}','кешігіп жатыр':'опаздывает','жақында':'скоро','күтілуде':'ждём','белгі жоқ':'нет отметки',
+'кешікті · дәлелді':'опоздание · уважительно','кешікті':'опоздание','орнына: {a}':'вместо: {a}','ерте кетті {a} · дәлелді':'ушёл раньше {a} · уважительно','ерте кетті {a}':'ушёл раньше {a}','{a} орнына':'вместо: {a}','себеп: {a}':'причина: {a}',
+'Келу уақыты':'Время прихода','Кешігу / келмеу себебі':'Причина опоздания или неявки','— жоқ —':'— нет —','Өз себебі…':'Своя причина…','Себебі (өз сөзіңізбен)':'Причина (своими словами)','Себебі дәлелді — бұл кешігу жалақыда есептелмейді':'Причина уважительная: опоздание не влияет на зарплату',
+'Ерте кетті (уақыты, ерте кетпесе — бос)':'Ушёл раньше (время; если нет — пусто)','Ерте кетуі дәлелді — жалақыда есептелмейді':'Ушёл раньше по уважительной причине: не влияет на зарплату','Дәлелсіз ерте кету жалақыда бір кешігу ретінде есептеледі.':'Ранний уход без причины считается как одно опоздание.',
+'Орнына кім шықты (бұл адам келмесе)':'Кто вышел вместо (если не пришёл)','— ешкім —':'— никто —','Орнына шыққан адам өз бетімен Face ID-де «КЕЛДІМ» басады. Кешігуі осы адамның кестесі бойынша тексеріледі.':'Замена отмечается в Face ID своим лицом. Опоздание считается по графику этого человека.','Тазарту':'Очистить','Осы күнгі жазбаны тазарту керек пе?':'Очистить запись за этот день?',
+'Дәлелді себеппен кешікті':'Опоздал по уважительной причине','Ауырды':'Болел','Әкімші рұқсат берді':'Разрешил администратор','Демалыс күні':'Выходной','Ауысып алды':'Поменялись сменами',
+'келді {a} · кешікті, дәлелді':'пришёл {a} · опоздание, уважительно','келді {a} · кешікті':'пришёл {a} · опоздание','келді {a}':'пришёл {a}','орнына {a} · келді {b}':'вместо него {a} · пришёл {b}','орнына {a} · {b}':'вместо него {a} · {b}','келді':'пришёл','келмеді':'не пришёл','әлі жоқ':'ещё нет','· кетті':'· ушёл',
+'Бір күнді өзгерту. Күнді таңдаңыз:':'Изменить один день. Выберите дату:','· бүгін · кестеде: {a}':'· сегодня · по графику: {a}','· кестеде: {a}':'· по графику: {a}','· бүгін':'· сегодня','Бүгінге қайту':'Вернуться к сегодня','+ Адам қосу':'+ Добавить','Адам қосу':'Добавить человека','Орнына басқа адам':'Замена',
+'Орнына келген адамды өзгерту':'Изменить замену','Уақытын өзгерту':'Изменить время','Алып тастау':'Убрать','Ауыстыруды болдырмау':'Отменить замену','Бұл күнге ешкім қойылмаған':'На этот день никого нет','Бүкіл аптаны бірден қойған оңай:':'Проще поставить сразу всю неделю:','Апталық кестені ашу':'Открыть график недели',
+'Апта':'Неделя','Бір күн':'Один день','Демалыс':'Выходной','✓ Кесте қойылды және сақталды. Тексеріп шығыңыз.':'✓ График поставлен и сохранён. Проверьте его.','Болдырмау':'Отменить','Бұрынғы кестені көшіру':'Скопировать прошлый график','Көшіретін ештеңе жоқ.':'Копировать нечего.',
+'Ұяшықты басыңыз → уақытын таңдаңыз.':'Нажмите клетку → выберите время.','Бірден сақталады.':'Сохраняется сразу.','Тек кестедегілерді көрсету':'Показать только тех, кто в графике','+ Басқа қызметкерлер ({a})':'+ Другие сотрудники ({a})','Word файлынан жүктеу':'Загрузить из файла Word','Осы апта':'Эта неделя','Келесі апта':'Следующая неделя','Өткен апта':'Прошлая неделя',
+'Осы апта{a}':'Эта неделя{a}','Келесі апта{a}':'Следующая неделя{a}','Өткен апта{a}':'Прошлая неделя{a}','{a} аптадан кейін{b}':'Через {a} нед.{b}','{a} апта бұрын{b}':'{a} нед. назад{b}',
+'Дайын кестені жүктеу':'Загрузить готовый график','Word файлын таңдау':'Выбрать файл Word','немесе Word-тан кестені көшіріп, осында қойыңыз':'или скопируйте таблицу из Word и вставьте сюда','Осында қойыңыз':'Вставьте сюда','Оқу':'Прочитать','Оқылған кесте осы аптаға қойылады. Қате болса, «Болдырмау» басасыз.':'Прочитанный график встанет на эту неделю. Если что-то не так, нажмёте «Отменить».',
+'Бұл кім?':'Кто это?','Мына есімдер тізімнен табылмады':'Этих имён нет в списке','— таңдаңыз —':'— выберите —','Қоспау':'Не добавлять','Жалғастыру':'Продолжить','Бір рет көрсетсеңіз, келесіде өзі таниды.':'Укажите один раз, дальше узнает само.','Файл оқылмады. Word-та ашып, кестені көшіріп, осында қойыңыз.':'Файл не прочитался. Откройте его в Word, скопируйте таблицу и вставьте сюда.','Кесте табылмады. Апта күндері мен «Есімі 09:00» түріндегі жазулар болуы керек.':'График не найден. Нужны дни недели и записи вида «Имя 09:00».','Әр есімге адамды таңдаңыз немесе «Қоспау» дегенді таңдаңыз.':'Для каждого имени выберите человека или «Не добавлять».',
+'Face ID: келді {a}':'Face ID: пришёл {a}','Басталуы':'Начало','Аяқталуы (міндетті емес)':'Конец (не обязательно)','Аяқталуы':'Конец','Басталуынан {a} мин және одан көп кеш келсе — кешігу.':'Опоздание — если пришёл на {a} мин позже начала или больше.','Осы күннен алып тастау':'Убрать из этого дня',
+'Қай күні?':'Какой день?','Кім келмеді?':'Кто не пришёл?','Орнына кім келді?':'Кто пришёл вместо?','Сағат нешеге келісті?':'На какое время договорились?','Мысалы, 11:00-ге келіссеңіз, 11:15-ке дейін келсе — кешікпеген. Келмеген адамға кешігу жазылмайды.':'Например, договорились на 11:00: до 11:15 — не опоздание. Тому, кто не пришёл, опоздание не пишется.',
+'Осы күні кестеде':'В графике на этот день','Кестеде жоқ':'Нет в графике','Бүгін келді, кестеде жоқ':'Сегодня пришли, нет в графике','Қызметкерді таңдаңыз':'Выберите сотрудника','Басталу уақытын жазыңыз':'Укажите время начала','біреудің орнына келді':'пришёл вместо другого','Кім келмегенін таңдаңыз':'Выберите, кто не пришёл','Орнына кім келгенін таңдаңыз':'Выберите, кто пришёл вместо','Келмеген және келген адам бірдей. Екеуі әртүрлі болуы керек.':'Выбран один и тот же человек. Нужны двое разных.','Ол сағат нешеге келетінін жазыңыз':'Укажите, на какое время договорились',
+'Әр апта қайталанатын тұрақты кесте':'Постоянный график на каждую неделю','Күнде бір уақытта келетін адамға: аспаз, кассир, еден жуушы. Официанттарға — «Кесте» беті.':'Для тех, кто приходит всегда в одно время: повар, кассир, уборщица. Для официантов — страница «График».','Қай аптаға':'На какую неделю','Тұрақты кесте — әр апта':'Постоянный — каждую неделю',
+'Жеке Face ID (әр телефонда)':'Face ID на телефонах сотрудников','Әр қызметкер осы сілтемені өз телефонында ашады:':'Каждый сотрудник открывает эту ссылку на своём телефоне:','Сілтемені көшіру':'Скопировать ссылку','Кафедегі сақталған Wi-Fi-лардың біріне қосылған кезде ғана жұмыс істейді.':'Работает только в сохранённом Wi-Fi кафе.','Өшіру':'Удалить','Әлі бір Wi-Fi де сақталмаған.':'Wi-Fi ещё не сохранён.','+ Осы желіні қосу':'+ Добавить эту сеть','Телефондар ашқан желілер':'Сети, с которых открывали',
+'Алыстан қосу: қызметкерлер кафеде my.html ашқанда, желі осы тізімге түседі — «Қосу» басыңыз. Тізім бос болса, бір желіден 3 қызметкер ашқанда ол өзі қосылады.':'Когда сотрудники открывают Face ID в кафе, сеть попадает в этот список: нажмите «Добавить». Если список пуст, сеть добавится сама, когда её откроют 3 сотрудника.','Осы түймені сол Wi-Fi-ға қосылған кезде басыңыз (мыс., осы ноутбуктан). Кафеде бірнеше роутер/Wi-Fi болса — әрқайсысына қосылып, осы түймені қайта-қайта басыңыз, барлығы тізімге қосылады.':'Нажимайте, когда подключены к этому Wi-Fi. Если в кафе несколько Wi-Fi, подключитесь к каждому и нажмите ещё раз.',
+'Тану дәлдігі':'Точность распознавания','Сезімталдық (төмен — қатаң, жоғары — жұмсақ)':'Чувствительность (ниже — строже, выше — мягче)','мәні:':'значение:','Ортақ база':'Общая база','Шығу':'Выйти','Деректер':'Данные','Файлға сақтау':'Сохранить в файл','Файлдан жүктеу':'Загрузить из файла','Барлық деректі жою':'Удалить все данные','Кесте қою үшін қызметкерді таңдаңыз.':'Выберите сотрудника.','Тұрақты кесте — бөлек кесте қойылмаған барлық апталарға.':'Постоянный график действует во все недели, где нет отдельного.','Дүйсенбіні барлық күнге көшіру':'Скопировать понедельник на все дни','Бөлек кестені өшіру':'Удалить отдельный график','Жүктелуде…':'Загружаю…','қосылған':'добавлена','Қосу':'Добавить','Әзірге ешбір телефон my.html ашпаған.':'Пока ни один телефон не открывал Face ID.',
+'Интернет жоқ. Өзгеріс осы телефонда сақталды — интернет қосылғанда өзі жіберіледі.':'Нет интернета. Изменение сохранено на этом телефоне и отправится само.','Интернет жоқ. Жазба осы телефонда сақталды — интернет қосылғанда өзі жіберіледі.':'Нет интернета. Запись сохранена на этом телефоне и отправится сама.','Әлі жіберілмеген өзгерістер бар. Сонда да шығу керек пе?':'Есть неотправленные изменения. Всё равно выйти?',
+'Жабу':'Закрыть','Іздеу…':'Поиск…','Атын жазып іздеу…':'Поиск по имени…','Алдыңғы күн':'Предыдущий день','Келесі күн':'Следующий день','Басқа уақыт':'Другое время','Алдыңғы апта':'Предыдущая неделя',
+'Бұл адам тізімде бар: {a}.\n\n«OK» — жаңа адам қоспай, соның бетін жаңарту.\n«Болдырмау» — жаңа адам ретінде қосу.':'Этот человек уже есть в списке: {a}.\n\n«OK» — обновить его лицо, нового не добавлять.\n«Отмена» — добавить как нового.',
+'{a} — тізімнен жою керек пе?{b}':'Удалить из списка: {a}?\n\nОтмечаться в Face ID больше не сможет. Прошлые приходы сохранятся.','Оқылды: {a} адам, {b} ауысым.\nОсы кестені қою керек пе?\n{c}':'Прочитано: {a} чел., {b} смен.\nПоставить этот график?\n{c}','{a} — {b} орнына шығуы болдырылмасын ба?\n{c} ауысымы қайта қойылады.':'Отменить замену: {a} вместо {b}?\nСмена вернётся: {c}.','{a}: {b} күнгі кестеден алып тастау керек пе?{c}':'{a}: убрать из графика {b}?\nОтметка Face ID не удалится.',
+'{a} келмеді':'{a} — не пришёл(-ла)','{a} · келді {b}':'{a} · пришёл {b}','{a} (кесте жоқ)':'{a} (нет графика)',
+'Басталуынан {a} минут және одан көп кеш келу — кешігу. Тек келу белгіленеді, кетуді белгілеу қажет емес. Аяқталу уақыты — тек ақпарат үшін. Уақыты бос күн — демалыс.':'Опоздание — если пришёл на {a} минут позже или больше. Отмечается только приход. Конец смены — для справки. День без времени — выходной.',
+'{a} — осы аптаға бөлек кесте қойылған. Тұрақты кесте бұл аптада қолданылмайды.':'{a} — на эту неделю стоит отдельный график. Постоянный в ней не действует.',
+'{a} — бөлек кесте әлі жоқ, тұрақты кесте көрсетілген. Өзгертіп «Сақтау» басыңыз — тек осы аптаға жазылады.':'{a} — отдельного графика нет, показан постоянный. Измените и нажмите «Сохранить»: запишется только на эту неделю.',
+'соңғы: {a} · бүгін {b} адам{c}':'последний раз: {a} · сегодня {b} чел.{c}','Кешікті ме':'Опоздал','Сақталды: {a}':'Сохранено: {a}','Көшірілді: {a}':'Скопировано: {a}','Қосылды: {a}':'Добавлено: {a}',
+'Басқа…':'Другая…','Қызметкерді қосу':'Добавить сотрудника','Тегі Аты':'Фамилия Имя','Лауазымын жазыңыз':'Впишите должность','✓ Официант — жалақы жүйесіне':'✓ Официант — в расчёт зарплаты','өзі қосылады':'добавится сам','{a} біреудің орнына келді':'{a} — вместо кого?','Күн':'День','✓ {a} жойылды':'✓ {a}: удалено','Жалақы жүйесінде де енді шықпайды.':'В расчёте зарплаты больше не появится.'};
+const RUK=Object.keys(RU).filter(k=>k.includes('{')).map(k=>{ const n=[]; return [new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{(\w)\}/g,(_,x)=>{ n.push(x); return '([\\s\\S]*?)'; })+'$'),RU[k],n]; });
+function tr(s){ if(LANG!=='ru'||!s) return s; const a=String(s), q0=a.trim(); let q=q0; if(!q) return s;
+  let v=RU[q]; if(v===undefined&&/\s\s/.test(q)&&!/^\S.*\n\n/.test(q)) q=q.replace(/\s+/g,' '); if(v===undefined) v=RU[q]; if(v===undefined) for(const [re,to,n] of RUK){ const m=q.match(re); if(m){ v=to.replace(/\{(\w)\}/g,(_,x)=>tr(m[n.indexOf(x)+1])); break; } }
+  return v===undefined?s:a.replace(q0,()=>v); }
+function trNode(n){
+  if(n.nodeType===3){ const p=n.parentElement; if(!p||p.closest('[data-notr],script,style,textarea')) return; const v=tr(n.nodeValue); if(v!==n.nodeValue) n.nodeValue=v; return; }
+  if(n.nodeType!==1||n.closest('[data-notr]')) return;
+  for(const e of [n,...n.querySelectorAll('[placeholder],[aria-label],optgroup')]) for(const a of ['placeholder','aria-label','label']) if(e.hasAttribute&&e.hasAttribute(a)){ const o=e.getAttribute(a), v=tr(o); if(v!==o) e.setAttribute(a,v); }
+  const w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT); let x; while(x=w.nextNode()) trNode(x);
+}
+if(LANG==='ru') new MutationObserver(l=>{ for(const m of l){ if(m.type==='characterData') trNode(m.target); else m.addedNodes.forEach(trNode); } }).observe(document.body,{childList:true,subtree:true,characterData:true});
+{ const A=window.alert, C=window.confirm, P=window.prompt; window.alert=m=>A.call(window,tr(m)); window.confirm=m=>C.call(window,tr(m)); window.prompt=(m,d)=>P.call(window,tr(m),d); }
+function setLang(l){ try{ localStorage.setItem('fg_lang',l); }catch(e){} location.reload(); }
+addEventListener('DOMContentLoaded',()=>{ document.documentElement.lang=LANG==='ru'?'ru':'kk'; const b=document.getElementById('langBtn'); if(b) b.textContent=LANG==='ru'?'ҚАЗ':'РУС'; if(LANG==='ru') trNode(document.body); });
 const CFG_DEFAULT = { startHour:9, startMin:0, graceMin:15, matchThreshold:0.52, wifiIP:'', wifiIPs:[] };
 function normCfgWifi(cfg){
   if(!cfg) return cfg;
@@ -299,6 +404,7 @@ function normCfgWifi(cfg){
   return cfg;
 }
 const SCHED_DAYS = ['Дс','Сс','Ср','Бс','Жм','Сн','Жс'];
+const SCHED_DAYFULL = ['дүйсенбі','сейсенбі','сәрсенбі','бейсенбі','жұма','сенбі','жексенбі'];
 function dayIdxOf(k){ const d=new Date(k+'T00:00:00'); return (d.getDay()+6)%7; }
 /* Кесте тек Баптаулар → «Жұмыс кестесі» арқылы қойылады.
    15 мин және одан көп кеш келу — кешігу; аяқталуынан 10 мин бұрын кетуге болады, одан ертерек — ерте кету. */
@@ -334,7 +440,7 @@ function isEarly(sid,k,outHM){
 }
 
 const DB = {"staff":[],"days":{},"cfg":{"startHour":9,"startMin":0,"graceMin":15,"matchThreshold":0.33}};
-let tab='staff';
+let tab='home';
 let modelsReady=false, stream=null, scanTimer=null, lastSeenId=null, stableCount=0;
 let pendingMatch=null; // {id,name,shotDataUrl}
 
@@ -404,8 +510,8 @@ async function ensureToken(){ if(!AUTH.token)return false; if(Date.now()>AUTH.ex
 function cloudOn(){ return !!(SUPABASE_URL && SUPABASE_KEY); }
 function syncBadge(){
   const dot=document.getElementById('syncDot'), txt=document.getElementById('syncTxt'); if(!dot)return;
-  const m={off:['var(--mut2)','локально'],ok:['var(--grn)','синхрон.'],sync:['var(--amb)','отправка'],err:['var(--red)','нет связи']};
-  const[c,t]=m[CLOUD.state]||m.off; dot.style.background=c; txt.textContent=t;
+  const m={off:['var(--mut2)','тек осы телефонда'],ok:['var(--grn)','сақталды'],sync:['var(--amb)','сақталуда'],err:['var(--red)','байланыс жоқ']};
+  const[c,t]=m[CLOUD.state]||m.off; dot.style.background=c; txt.textContent=tr(t);
 }
 async function cloudPull(kind){
   if(!cloudOn())return;
@@ -611,25 +717,25 @@ function loginScreen(){
         <svg viewBox="0 0 24 24" style="width:30px;height:30px;stroke:#04110E;fill:none;stroke-width:2.1">
           <path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></div>
       <div style="font-family:var(--disp);font-weight:700;font-size:19px;letter-spacing:.04em">FACE GUARD</div>
-      <div class="mini mono" style="margin-top:3px">вход в систему</div></div>
-    <label class="f"><span>Почта</span><input id="lgE" type="email" placeholder="kiosk@zhaksylyk.kz"></label>
-    <label class="f"><span>Пароль</span><input id="lgP" type="password"></label>
+      <div class="mini" style="margin-top:3px">жүйеге кіру</div></div>
+    <label class="f"><span>Пошта</span><input id="lgE" type="email" placeholder="kiosk@zhaksylyk.kz"></label>
+    <label class="f"><span>Құпиясөз</span><input id="lgP" type="password"></label>
     <div class="note err" id="lgErr" style="display:none"></div>
-    <button class="btn" id="lgB" onclick="doLogin()">Войти</button>`);
+    <button class="btn" id="lgB" onclick="doLogin()">Кіру</button>`);
   document.getElementById('ov').classList.add('on');
 }
 async function doLogin(){
   const e=document.getElementById('lgE').value.trim(), p=document.getElementById('lgP').value;
   const err=document.getElementById('lgErr'), btn=document.getElementById('lgB');
-  if(!e||!p){ err.textContent='Введите почту и пароль'; err.style.display='block'; return; }
-  btn.disabled=true; btn.textContent='Вхожу…';
+  if(!e||!p){ err.textContent=tr('Пошта мен құпиясөзді жазыңыз'); err.style.display='block'; return; }
+  btn.disabled=true; btn.textContent=tr('Кіріп жатыр…');
   try{ await signIn(e,p); LOCK=false; closeSheet(); document.getElementById('shellApp').style.display='flex';
     await seedCloudIfNeeded();
     await cloudPull('core'); await cloudPull('photos');
     clearInterval(CLOUD.timerCore); CLOUD.timerCore=setInterval(()=>cloudPull('core'),10000);
     clearInterval(CLOUD.timerPhotos); CLOUD.timerPhotos=setInterval(()=>cloudPull('photos'),60000);
     boot2(); }
-  catch(ex){ err.textContent=String(ex.message||ex); err.style.display='block'; btn.disabled=false; btn.textContent='Войти'; }
+  catch(ex){ const m=String(ex.message||ex); err.textContent=tr(/invalid|credential/i.test(m)?'Пошта немесе құпиясөз қате':/fetch|network/i.test(m)?'Интернет жоқ. Қайталап көріңіз.':m); err.style.display='block'; btn.disabled=false; btn.textContent=tr('Кіру'); }
 }
 function logout(){
   if(!allSent()&&!confirm('Әлі жіберілмеген өзгерістер бар. Сонда да шығу керек пе?')) return;
@@ -637,17 +743,21 @@ function logout(){
 
 /* ================= НАВИГАЦИЯ ================= */
 const IC={
+ home:'<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>',
+ swap:'<path d="M4 8h13l-3-3M20 16H7l3 3"/>',
+ add:'<circle cx="10" cy="8" r="3.4"/><path d="M3 20c0-3.8 3-6.4 7-6.4 1.6 0 3 .4 4.200 1.200"/><path d="M18 14v6M15 17h6"/>',
  kiosk:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="12" cy="11" r="3"/><path d="M8 20l.5-2h7l.5 2"/>',
  staff:'<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.3"/><path d="M15.2 13c2.7.3 4.8 2.5 4.8 5.3"/>',
  log:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/>',
  sched:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M12 13v4M10 15h4"/>',
  settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.6V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1-1.6 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.6-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.6-1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.9.3h0a1.7 1.7 0 001-1.6V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.6 1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.9v0a1.7 1.7 0 001.6 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.6 1z"/>'};
-const TABS=[['staff','Қызметкерлер'],['sched','Кесте'],['log','Күнделік'],['settings','Баптаулар']];
+const TABS=[['home','Бүгін'],['sched','Кесте'],['staff','Қызметкерлер'],['log','Күнделік']];
 function drawNav(){
   document.getElementById('tabs').innerHTML=TABS.map(([k,t])=>
     `<button class="${tab===k?'on':''}" onclick="go('${k}')"><svg viewBox="0 0 24 24">${IC[k]}</svg>${t}</button>`).join('');
+  const g=document.getElementById('setBtn'); if(g) g.classList.toggle('on',tab==='settings');
 }
-function go(k){ tab=k; drawNav(); document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+function go(k){ tab=k; wkSel=null; drawNav(); document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
   document.getElementById('p-'+k).classList.add('on'); render();
   stopScan();
   window.scrollTo(0,0); }
@@ -656,7 +766,72 @@ let TYPED=false;
 document.addEventListener('input',e=>{ if(e.target.closest&&e.target.closest('.page')) TYPED=true; });
 function autoRender(){ if(TYPED){ save(); return; } render(); }
 function render(){ TYPED=false; save();
-  ({kiosk:vKiosk,staff:vStaff,sched:vSched,log:vLog,settings:vSettings})[tab](); }
+  ({home:vHome,kiosk:vKiosk,staff:vStaff,sched:vSched,log:vLog,settings:vSettings})[tab](); }
+
+/* ================= БАСТЫ БЕТ: бүгін не істеу керек ================= */
+const people=()=>DB.staff.filter(s=>s.active!==false);
+const byNm=(a,b)=>a.name.localeCompare(b.name,'kk');
+function weekHas(m){ return people().some(s=>isWaiter(s.role)&&[0,1,2,3,4,5,6].some(i=>schedFor(s.id,addDays(m,i)))); }
+/* Бүгін кафе желісінен Face ID ашқан, бірақ белгісі жоқ адамдар — беті танылмай тұр деген сөз */
+let SEEN={t:0,d:{}};
+async function loadSeen(){
+  if(Date.now()-SEEN.t<45000||!cloudOn()) return; SEEN.t=Date.now();
+  try{ if(!await ensureToken()) return;
+    const q=await fetch(`${SUPABASE_URL}/rest/v1/faceguard_state?id=eq.3&select=data`,{headers:H()}); if(!q.ok) return;
+    const a=await q.json(), d=(a[0]&&a[0].data&&a[0].data.seen)||{}, was=JSON.stringify(faceFails()); SEEN.d=d;
+    if(tab==='home'&&JSON.stringify(faceFails())!==was) autoRender();
+  }catch(e){}
+}
+function faceFails(){
+  const k=todayKey(), w=DB.cfg.wifiIPs||[], d=(DB.days||{})[k]||{}, ids=new Set();
+  for(const [ip,e] of Object.entries(SEEN.d)) if(w.includes(ip)||w.includes(e.srv)) for(const id of (e.days||{})[k]||[]) ids.add(id);
+  return people().filter(s=>ids.has(s.id)&&!(d[s.id]&&(d[s.id].in||d[s.id].subBy))).map(s=>s.id);
+}
+function vHome(){
+  loadSeen();
+  const k=todayKey(), d=(DB.days||{})[k]||{}, m=weekMon(k), nx=addDays(m,7), now=hm2m(nowHM());
+  const here=people().filter(s=>d[s.id]&&d[s.id].in), on=people().filter(s=>schedFor(s.id,k));
+  const thisW=weekHas(m), nextW=weekHas(nx);
+  const late=on.filter(s=>!(d[s.id]&&(d[s.id].in||d[s.id].reason))&&now>=hm2m(schedFor(s.id,k).start)+LATE_MIN).sort(byNm);
+  const extra=thisW?here.filter(s=>isWaiter(s.role)&&!schedFor(s.id,k)&&!replacedOf(s.id,k)).sort(byNm):[];
+  const fail=faceFails().map(id=>DB.staff.find(s=>s.id===id)).filter(s=>!late.includes(s)), ff=new Set(faceFails());
+  const task=(ic,t,f)=>`<button class="task" onclick="${f}"><svg viewBox="0 0 24 24">${IC[ic]}</svg><span>${t}</span></button>`;
+  document.getElementById('p-home').innerHTML=`<div class="pad">
+    <h2 class="t">Бүгін, <span>${SCHED_DAYFULL[dayIdxOf(k)]}</span> ${fmtDM(k)}</h2>
+    <p class="sub">Келді: ${here.length}${on.length?' · кестеде: '+on.length:''}</p>
+    ${!DB.staff.length?'':(thisW?'':`<div class="al r"><b>Осы аптаға кесте қойылмаған</b><p>Кесте жоқ болса, официанттардың кешігуі есептелмейді.</p>
+      <button class="btn" onclick="openWeek('${m}')">Осы аптаның кестесін қою</button></div>`)
+     +(nextW||dayIdxOf(k)<3?'':`<div class="al"><b>Келесі аптаға кесте әлі жоқ</b><p>${fmtDM(nx)} – ${fmtDM(addDays(nx,6))}</p>
+      <button class="btn" onclick="openWeek('${nx}')">Келесі аптаның кестесін қою</button></div>`)}
+    <div class="tasks">
+      ${task('sched','Апталық кестені қою','openWeek()')}
+      ${task('swap','Орнына басқа адам келді','openSwap()')}
+      ${task('add','Жаңа қызметкер қосу','addStaff()')}
+      ${task('log','Кім сағат нешеде келді',"logDate=todayKey();go('log')")}
+    </div>
+    ${late.length?`<div class="al r"><b>Кешігіп жатыр · ${late.length}</b>${late.map(s=>`<div class="who"><b>${s.name}</b>
+      <div class="mini">${ff.has(s.id)?'Келді, бірақ Face ID танымады':'кесте бойынша '+schedFor(s.id,k).start}</div>
+      <div class="rowbtns"><button class="btn sm" onclick="swapFor('${s.id}')">Орнына басқа адам келді</button>
+      <button class="btn gh sm" onclick="quickMark('${s.id}')">Келді деп белгілеу</button></div>${ff.has(s.id)?`<button class="btn gh sm" style="width:100%;margin-top:8px" onclick="reFace('${s.id}')">Бетін қайта түсіру</button>`:''}</div>`).join('')}</div>`:''}
+    ${fail.length?`<div class="al"><b>Face ID белгі қоймаған · ${fail.length}</b><p>Бүгін кафеде Face ID ашты, бірақ белгісі жоқ. Беті танылмаса, қайта түсіріңіз.</p>${fail.map(s=>`<div class="who"><b>${s.name}</b>
+      <div class="rowbtns" style="margin-top:8px"><button class="btn sm" onclick="reFace('${s.id}')">Бетін қайта түсіру</button>
+      <button class="btn gh sm" onclick="quickMark('${s.id}')">Келді деп белгілеу</button></div></div>`).join('')}</div>`:''}
+    ${extra.length?`<div class="al"><b>Кестеде жоқ, бірақ келді · ${extra.length}</b>${extra.map(s=>`<div class="who"><b>${s.name}</b><div class="mini">келді ${d[s.id].in}</div>
+      <div class="rowbtns"><button class="btn sm" onclick="schDate=todayKey();openSubFor('${s.id}')">Біреудің орнына келді</button>
+      <button class="btn gh sm" onclick="schDate=todayKey();openDaySched('${s.id}')">Өз ауысымы</button></div></div>`).join('')}</div>`:''}
+    <button class="btn gh" onclick="shareMy()">Face ID сілтемесін жіберу</button>
+  </div>`;
+}
+function openWeek(m){ schMode='week'; const t=weekMon(todayKey()); wkMon=m||(weekHas(t)&&dayIdxOf(todayKey())>=3?addDays(t,7):t); go('sched'); }
+function openSwap(k){ schDate=k||todayKey(); subSheet('Орнына басқа адам келді',null,null); }
+function swapFor(id){ schDate=todayKey(); openSub(id); }
+/* Қолмен белгілеу: телефоны жоқ не беті танылмаған адам */
+function quickMark(id){ const s=DB.staff.find(x=>x.id===id); if(!s) return;
+  sheet(`<div class="sh"><div><b>${s.name}</b><span>Келді деп белгілеу</span></div><button class="x" aria-label="Жабу" onclick="closeSheet()">×</button></div>
+    <label class="f"><span>Сағат нешеде келді?</span><input type="time" id="qmT" value="${nowHM()}"></label>
+    <button class="btn" onclick="saveQuick('${id}')">Сақтау</button>`); }
+function saveQuick(id){ const v=document.getElementById('qmT').value, k=todayKey(); if(!v){ alert('Уақытын жазыңыз'); return; }
+  const x=recOf(k,id); x.in=v; x.late=isLate(id,k,v); cloudPutDay(k,id,{...x}); closeSheet(); render(); }
 
 /* ================= KIOSK ================= */
 function vKiosk(){
@@ -867,7 +1042,7 @@ function vStaff(){
   document.getElementById('p-staff').innerHTML = `
     <div class="pad">
       <h2 class="t">Қызметкерлер</h2>
-      <p class="sub">Барлығы ${DB.staff.length} адам. Жаңа адамға 3 нәрсе керек: фото, аты-жөні, лауазымы.</p>
+      <p class="sub">Барлығы ${DB.staff.length} адам</p>
       <button class="btn" onclick="addStaff()">+ Қызметкер қосу</button>
       ${DB.staff.length>7?`<input id="stQ" type="search" autocomplete="off" style="margin-top:12px" placeholder="Атын жазып іздеу…" value="${escA(staffQ)}" oninput="staffQ=this.value;filterStaff()">`:''}
       <div class="cols staff" style="margin-top:16px">
@@ -898,16 +1073,14 @@ function addStaff(id){
   const s=id?DB.staff.find(x=>x.id===id):null, cur=s?(s.role||'').trim().toLowerCase():'';
   stagedPhoto=null; stagedDescriptor=null; stagedN++; // алдыңғы адамның беті қалып қоймасын
   ensureModels().catch(()=>{});
-  sheet(`<div class="sh"><div><b>${s?'Қызметкер':'Жаңа қызметкер'}</b><span>${s?'өзгерту':'3 қадам: фото · аты-жөні · лауазымы'}</span></div>
+  sheet(`<div class="sh"><div><b>${s?'Қызметкер':'Жаңа қызметкер'}</b><span>${s?'өзгерту':'3 қадам: беті · аты-жөні · лауазымы'}</span></div>
       <button class="x" onclick="closeSheet()">×</button></div>
-    <div class="stp"><i>1</i>Фото</div>
+    <div class="stp"><i>1</i>Беті</div>
     <img id="stPrev" alt="" src="${s?s.photo||'':''}" style="width:130px;height:130px;border-radius:16px;object-fit:cover;
       border:1px solid var(--line2);display:${s&&s.photo?'block':'none'};margin:0 auto 10px">
-    <div class="rowbtns">
-      <label class="btn sm" id="stCamL">Суретке түсіру<input type="file" accept="image/*" capture="environment" hidden onchange="previewStaffPhoto(this)"></label>
-      <label class="btn gh sm">Галереядан алу<input type="file" accept="image/*" hidden onchange="previewStaffPhoto(this)"></label>
-    </div>
-    <div id="stFaceNote"><div class="mini" style="margin-top:8px">Адам камераға тура қарасын, беті жарық жерде болсын, көзілдірік пен бас киімсіз.</div></div>
+    <div id="stCam"><button class="btn" id="stCamL" onclick="camOpen()">${s?'Бетін қайта түсіру':'Бетін түсіру'}</button></div>
+    <div id="stFaceNote"></div>
+    <label class="mini" style="display:block;text-align:center;padding:12px;text-decoration:underline">Галереядан фото алу<input type="file" accept="image/*" hidden onchange="previewStaffPhoto(this)"></label>
     <div class="stp"><i>2</i>Аты-жөні</div>
     <input id="stName" autocomplete="off" value="${escA(s?s.name:'')}" placeholder="Тегі Аты">
     <div class="stp"><i>3</i>Лауазымы</div>
@@ -917,7 +1090,6 @@ function addStaff(id){
       <option value="__own">Басқа…</option></select>
     <input id="stRoleOwn" style="display:none;margin-top:8px" placeholder="Лауазымын жазыңыз" oninput="document.getElementById('stRoleHint').innerHTML=roleHint(this.value)">
     <div id="stRoleHint" class="mini" style="margin-top:8px">${roleHint(s?s.role:'')}</div>
-    ${s?'':`<label class="f" style="margin:16px 0 0"><span>Бүгін жұмыста болса — сағат нешеден? (міндетті емес)</span><input type="time" id="stToday"></label>`}
     <div id="stErr"></div>
     <button class="btn" id="stSaveBtn" style="margin-top:16px" onclick="saveStaff('${id||''}')">${s?'Сақтау':'Қызметкерді қосу'}</button>
     ${s?`<button class="btn gh" style="margin-top:10px;color:var(--red)" onclick="delStaff('${id}')">Жою</button>`:''}`);
@@ -944,7 +1116,7 @@ async function findFace(img){
   return null;
 }
 async function previewStaffPhoto(inp){
-  const f=inp.files[0]; if(!f) return; inp.value='';
+  const f=inp.files[0]; if(!f) return; inp.value=''; camClose();
   const n=++stagedN, $=x=>document.getElementById(x), btn=$('stSaveBtn');
   stagedPhoto=null; stagedDescriptor=null; $('stErr').innerHTML='';
   $('stFaceNote').innerHTML='<div class="note">Бет ізделуде, күте тұрыңыз…</div>'; btn.disabled=true;
@@ -952,16 +1124,71 @@ async function previewStaffPhoto(inp){
   try{
     const img=await loadImg(f); await ensureModels(); await new Promise(r=>setTimeout(r,30));
     const r=await findFace(img); if(n!==stagedN) return;
-    if(r){ stagedPhoto=r.photo; stagedDescriptor=r.desc; $('stPrev').src=r.photo; $('stPrev').style.display='block'; html='<div class="note">✓ Бет танылды</div>'; }
+    if(r){ stagedPhoto=r.photo; stagedDescriptor=r.desc; $('stPrev').src=r.photo; $('stPrev').style.display='block'; html='<div class="note">✓ Бет танылды. Бірақ «Бетін түсіру» арқылы түсірілген бет жақсырақ танылады.</div>'; }
     else { $('stPrev').style.display='none'; html='<div class="note warn">Суретте бет табылмады. Жақынырақ, жарық жерде, тура қарап қайта түсіріңіз.</div>'; }
   }catch(e){ if(n!==stagedN) return;
-    html=`<div class="note err">${e&&e.message==='img'?'Бұл сурет ашылмады — «Суретке түсіру» арқылы жаңасын түсіріңіз.':'Жүктелмеді — интернетті тексеріп, суретті қайта таңдаңыз.'}</div>`; }
+    html=`<div class="note err">${e&&e.message==='img'?'Бұл сурет ашылмады — «Бетін түсіру» басыңыз.':'Жүктелмеді — интернетті тексеріп, суретті қайта таңдаңыз.'}</div>`; }
   $('stFaceNote').innerHTML=html; btn.disabled=false;
 }
+/* Тірі камера: 5 кадрдың орташасы алынады, сондықтан бір сәтсіз фотоға тәуелді емес.
+   Телефондағы Face ID де дәл осылай қарайды — танылуы әлдеқайда сенімді. */
+let CAM=null;
+function camClose(){ if(CAM){ CAM.stop=true; if(CAM.st) CAM.st.getTracks().forEach(t=>t.stop()); CAM=null; }
+  const b=document.getElementById('stCam'); if(b&&document.getElementById('camV')) b.innerHTML='<button class="btn" id="stCamL" onclick="camOpen()">'+tr('Бетін қайта түсіру')+'</button>'; }
+let camSelf=false;
+async function camOpen(self){
+  if(self!==undefined) camSelf=self;
+  camClose(); const box=document.getElementById('stCam'); if(!box) return; ensureModels().catch(()=>{});
+  const c=CAM={stop:false,got:[]}, $=x=>document.getElementById(x);
+  $('stPrev').style.display='none'; $('stFaceNote').innerHTML='';
+  box.innerHTML=`<div class="seg2"><button class="${camSelf?'':'on'}" onclick="camOpen(false)">Басқа адамды түсіру</button><button class="${camSelf?'on':''}" onclick="camOpen(true)">Өзімді түсіру</button></div>
+    <div class="cam ${camSelf?'me':''}" id="camBox"><video id="camV" autoplay muted playsinline></video><div class="camst" id="camS">Камера қосылуда…</div></div>
+    <div class="mini" style="text-align:center">Бетті шеңберге келтіріңіз. Жарық жерде, көзілдіріксіз, бас киімсіз.</div>`;
+  const say=x=>{ if($('camS')) $('camS').textContent=tr(x); };
+  try{ c.st=await navigator.mediaDevices.getUserMedia({video:{facingMode:camSelf?'user':'environment',width:{ideal:640}}}); }
+  catch(e){ if(CAM===c){ CAM=null; box.innerHTML='<button class="btn" id="stCamL" onclick="camOpen()">Бетін түсіру</button>';
+    $('stFaceNote').innerHTML='<div class="note warn">Камераға рұқсат жоқ. Браузер сұрағанда «Рұқсат беру» басыңыз немесе төменде галереядан фото алыңыз.</div>'; } return; }
+  if(c.stop||!$('camV')){ c.st.getTracks().forEach(t=>t.stop()); return; }
+  const v=$('camV'); v.srcObject=c.st; say('Дайындалуда… Бірінші рет бір минутқа дейін.');
+  try{ await ensureModels(); }catch(e){ if(CAM===c){ camClose(); $('stFaceNote').innerHTML='<div class="note err">Жүктелмеді — интернетті тексеріп, қайта басыңыз.</div>'; } return; }
+  let best=0, none=0;
+  while(!c.stop&&$('camV')===v){
+    await new Promise(z=>setTimeout(z,180)); if(v.readyState<2) continue;
+    let d=null; try{ d=await faceapi.detectSingleFace(v,new faceapi.TinyFaceDetectorOptions({inputSize:320,scoreThreshold:.4})).withFaceLandmarks().withFaceDescriptor(); }catch(e){}
+    if(c.stop) return;
+    if(!d){ if(++none>2) say('Бет көрінбейді — камераға қараңыз'); continue; } none=0;
+    const b=d.detection.box;
+    if(b.width<v.videoWidth*.22){ say('Жақынырақ келіңіз'); continue; }
+    const arr=Array.from(d.descriptor), lim=.35;
+    if(c.got.length&&faceapi.euclideanDistance(meanD(c.got),arr)>lim){ c.got=[]; best=0; say('Қозғалмай, тура қараңыз'); continue; }
+    c.got.push(arr);
+    if(d.detection.score>best){ best=d.detection.score; c.photo=cropFace(v,v.videoWidth,v.videoHeight,b); }
+    say('Қозғалмаңыз… '+c.got.length+'/5');
+    if(c.got.length>=5){
+      stagedPhoto=c.photo; stagedDescriptor=meanD(c.got); stagedN++; camClose();
+      if(c.done||CAMDONE){ const f=CAMDONE; CAMDONE=null; f(); return; }
+      $('stPrev').src=stagedPhoto; $('stPrev').style.display='block';
+      $('stFaceNote').innerHTML='<div class="note">✓ Беті сақталуға дайын</div>'; return; }
+  }
+}
+let CAMDONE=null;
+function meanD(a){ return Array.from({length:128},(_,i)=>a.reduce((q,x)=>q+x[i],0)/a.length); }
+function cropFace(src,W,Hh,b){ const side=Math.min(Math.max(b.width,b.height)*1.9,W,Hh), p=document.createElement('canvas'); p.width=p.height=320;
+  p.getContext('2d').drawImage(src,Math.max(0,Math.min(W-side,b.x+b.width/2-side/2)),Math.max(0,Math.min(Hh-side,b.y+b.height*.45-side/2)),side,side,0,0,320,320); return p.toDataURL('image/jpeg',.82); }
+/* Бір адамның бетін жаңарту: ашылады, түсіреді, өзі сақтайды */
+function reFace(id){ const s=DB.staff.find(x=>x.id===id); if(!s) return;
+  stagedPhoto=null; stagedDescriptor=null;
+  sheet(`<div class="sh"><div><b>${s.name}</b><span>Бетін қайта түсіру</span></div><button class="x" aria-label="Жабу" onclick="closeSheet()">×</button></div>
+    <img id="stPrev" alt="" style="display:none"><div id="stCam"></div><div id="stFaceNote"></div>`);
+  CAMDONE=async()=>{ s.photo=stagedPhoto; s.descriptor=stagedDescriptor; stagedPhoto=null; stagedDescriptor=null; render(); CLOUD.warned=true;
+    sheet(`<div class="empty"><b>Сақталуда…</b>${s.name}</div>`);
+    clearTimeout(pushCoreT); if(pushP) await pushP; const ok=!cloudOn()||await cloudPushCore(); if(ok) cloudPushPhotos();
+    sheet(`<div class="empty" style="padding:22px 6px 16px"><b>${ok?'✓ Беті жаңартылды':'Интернет жоқ'}</b><div>${s.name}</div><div style="margin-top:8px">${ok?'Енді өз телефонынан Face ID-ді қайта ашсын.':'Бетті жаппаңыз — интернет қосылғанда өзі жіберіледі.'}</div></div><button class="btn" onclick="closeSheet()">Дайын</button>`); };
+  camOpen(); }
 async function saveStaff(id){
   const $=x=>document.getElementById(x), name=$('stName').value.trim().replace(/\s+/g,' ');
   const role=($('stRole').value==='__own'?$('stRoleOwn').value:$('stRole').value).trim();
-  const miss=[]; if(!id&&!stagedDescriptor) miss.push('фото'); if(!name) miss.push('аты-жөні'); if(!role) miss.push('лауазымы');
+  const miss=[]; if(!id&&!stagedDescriptor) miss.push('беті'); if(!name) miss.push('аты-жөні'); if(!role) miss.push('лауазымы');
   if(miss.length){ $('stErr').innerHTML=`<div class="note warn">Толтырылмаған: <b>${miss.join(', ')}</b></div>`; return; }
   let sid=id;
   if(id){
@@ -969,12 +1196,14 @@ async function saveStaff(id){
     s.name=name; s.role=role; if(stagedDescriptor){ s.photo=stagedPhoto; s.descriptor=stagedDescriptor; }
   } else {
     const dupN=DB.staff.find(x=>x.name.trim().toLowerCase()===name.toLowerCase());
-    const dupF=DB.staff.find(x=>x.descriptor&&x.descriptor.length===128&&faceapi.euclideanDistance(x.descriptor,stagedDescriptor)<.35);
-    const dup=dupN||dupF;
-    if(dup&&!confirm(`Бұл адам тізімде бар сияқты: ${dup.name}.\nСонда да жаңадан қосу керек пе?`)) return;
+    const dupF=DB.staff.find(x=>x.descriptor&&x.descriptor.length===128&&faceapi.euclideanDistance(x.descriptor,stagedDescriptor)<DB.cfg.matchThreshold*.78);
+    const dup=dupF||dupN;
+    if(dup){
+      if(confirm(`Бұл адам тізімде бар: ${dup.name}.\n\n«OK» — жаңа адам қоспай, соның бетін жаңарту.\n«Болдырмау» — жаңа адам ретінде қосу.`)){
+        dup.photo=stagedPhoto; dup.descriptor=stagedDescriptor; stagedPhoto=null; stagedDescriptor=null; render(); await sendStaff(dup.id,false); closeSheet(); alert('✓ '+dup.name+': беті жаңартылды'); return; }
+    }
     sid='p'+Date.now()+Math.floor(Math.random()*999);
     DB.staff.push({id:sid,name,role,active:true,sched:null,photo:stagedPhoto,descriptor:stagedDescriptor,lastPhoto:null});
-    const st=$('stToday').value; if(st) setDaySched(sid,todayKey(),{start:st});
   }
   stagedPhoto=null; stagedDescriptor=null; render();
   if(id) closeSheet();
@@ -987,9 +1216,10 @@ async function sendStaff(sid,isNew){
   if(isNew) sheet(`<div class="empty"><b>Сақталуда…</b>${nm}</div>`);
   let ok=true;
   if(cloudOn()){ clearTimeout(pushCoreT); if(pushP) await pushP; ok=await cloudPushCore(); if(ok) cloudPushPhotos(); }
-  if(ok){ if(isNew) sheet(`<div class="empty" style="padding:22px 6px 16px"><b>✓ ${nm} қосылды</b>Енді кафеде Wi-Fi-ға қосылып, өз телефонынан Face ID-де белгі қоя алады. Оған сілтемені жіберіңіз.
+  if(ok){ if(isNew) sheet(`<div class="empty" style="padding:22px 6px 16px"><b>✓ ${nm} қосылды</b><div>Енді оған Face ID сілтемесін жіберіңіз. Ол кафе Wi-Fi-ында ашып, тізімнен өз атын таңдайды.</div>
       <div style="margin-top:10px">${s&&isWaiter(s.role)?'Официант — жалақы жүйесіне өзі қосылды.':'Келген уақыты «Күнделік» бөлімінде көрінеді.'}</div></div>
       <button class="btn" onclick="shareMy()">Сілтемені жіберу</button>
+      ${s&&isWaiter(s.role)?`<button class="btn gh" style="margin-top:10px" onclick="closeSheet();wkFocus='${sid}';openWeek(weekMon(todayKey()))">Кестесін қою</button>`:''}
       <button class="btn gh" style="margin-top:10px" onclick="closeSheet()">Дайын</button>`); return; }
   sheet(`<div class="empty" style="padding:22px 6px 16px"><b>Әлі сақталған жоқ</b>${nm}: интернет жоқ. Бетті жаппаңыз, интернет қосылған соң қайта жіберіңіз.</div>
     <button class="btn" onclick="sendStaff('${sid}',true)">Қайта жіберу</button>`);
@@ -1019,9 +1249,8 @@ function vLog(){
   document.getElementById('p-log').innerHTML = `
     <div class="pad">
       <h2 class="t">Күнделік</h2>
-      <p class="sub">Кім сағат нешеде келді және кетті — барлық қызметкерлер. Себеп жазу үшін адамды басыңыз.</p>
-      ${(()=>{const n=DB.staff.filter(s=>s.active!==false&&!hasSched(s)).length;
-        return n?`<div class="note warn" style="margin-bottom:12px">${n} қызметкерге кесте қойылмаған — оларға кешігу есептелмейді. Баптаулар → Жұмыс кестесі.</div>`:'';})()}
+      <p class="sub">Уақытын түзету немесе себеп жазу үшін адамды басыңыз.</p>
+      ${weekHas(weekMon(logDate))?'':`<div class="al r"><b>Бұл аптаға кесте қойылмаған</b><p>Сондықтан кешігу есептелмейді.</p><button class="btn" onclick="openWeek('${weekMon(logDate)}')">Кестені қою</button></div>`}
       <div class="schnav">
         <button class="btn gh sm" aria-label="Алдыңғы күн" onclick="logDate=addDays(logDate,-1);render()">‹</button>
         <input type="date" aria-label="Күн" value="${logDate}" onchange="if(this.value){logDate=this.value;render();}">
@@ -1247,6 +1476,7 @@ function schStatus(s,k,d){
   if(!tags.length) tags.push(k<todayKey()?'<span class="badge b-no">келмеді</span>':'<span class="badge b-dim">әлі жоқ</span>');
   return tags.join(' ');
 }
+function weekSched0(m){ return new Set(people().filter(s=>[0,1,2,3,4,5,6].some(i=>schedFor(s.id,addDays(m,i)))).map(s=>s.id)); }
 function vSched(){
   if(schMode==='week'){ vWeek(); return; }
   const k=schDate, d=(DB.days||{})[k]||{}, today=todayKey();
@@ -1254,14 +1484,15 @@ function vSched(){
   const on=act.map(s=>({s,sc:schedFor(s.id,k)})).filter(x=>x.sc)
     .sort((a,b)=>hm2m(a.sc.start)-hm2m(b.sc.start)||a.s.name.localeCompare(b.s.name,'kk'));
   // біреудің орнына шыққан адам сол адамның жолында көрінеді — мұнда қайталанбайды
-  const extra=act.filter(s=>!schedFor(s.id,k)&&d[s.id]&&d[s.id].in&&!(replacedOf(s.id,k)&&schedFor(replacedOf(s.id,k),k)))
+  const wkOn=weekSched0(weekMon(k));
+  const extra=act.filter(s=>(isWaiter(s.role)||wkOn.has(s.id))&&!schedFor(s.id,k)&&d[s.id]&&d[s.id].in&&!(replacedOf(s.id,k)&&schedFor(replacedOf(s.id,k),k)))
     .sort((a,b)=>String(d[a.id].in).localeCompare(String(d[b.id].in)));
   const wd=SCHED_DAYS[dayIdxOf(k)];
   document.getElementById('p-sched').innerHTML=`
     <div class="pad">
       <h2 class="t">Кесте</h2>
       ${schSeg()}
-      <p class="sub">Кез келген күнді таңдаңыз — алдағы апталарды да. Бұл жерде: адам қосу, уақытын өзгерту, алып тастау. Біреу келмей, орнына басқа адам келсе — «Орнына басқа адам келді».</p>
+      <p class="sub">Бір күнді өзгерту. Күнді таңдаңыз:</p>
       <div class="schnav">
         <button class="btn gh sm" aria-label="Алдыңғы күн" onclick="schGo(-1)">‹</button>
         <input type="date" aria-label="Күн" value="${k}" min="${schMinDate()}" onchange="if(this.value){schDate=this.value;render();}">
@@ -1271,7 +1502,8 @@ function vSched(){
         <div class="mini"><b>${wd}, ${fmtDM(k)}</b>${k===today?' · бүгін':''} · кестеде: ${on.length}</div>
         ${k!==today?`<button class="btn gh sm" onclick="schDate=todayKey();render()">Бүгінге қайту</button>`:''}
       </div>
-      <button class="btn" style="margin-bottom:14px" onclick="openDaySched('')">+ Адам қосу</button>
+      <div class="rowbtns" style="margin-bottom:14px"><button class="btn sm" onclick="openDaySched('')">+ Адам қосу</button>
+        <button class="btn gh sm" onclick="openSwap(schDate)">Орнына басқа адам</button></div>
       ${extra.length?`<div class="card" style="margin-bottom:14px;border-color:var(--amb)">
         <h3 class="s" style="margin-top:0">Келді, бірақ кестеде жоқ · ${extra.length}</h3>
         ${extra.map((s,n)=>`<div style="${n?'border-top:1px solid var(--line);padding-top:14px':''}">
@@ -1293,38 +1525,48 @@ function vSched(){
           <button class="btn gh sm" style="color:var(--red)" onclick="removeDaySched('${s.id}')">Алып тастау</button>
         </div>
         ${replacedOf(s.id,k)?`<button class="btn gh sm" style="width:100%;margin-top:8px" onclick="clearSub('${replacedOf(s.id,k)}')">Ауыстыруды болдырмау</button>`:''}</div>`).join('')
-      :'<div class="card"><div class="empty"><b>Бұл күнге ешкім жоқ</b>«+ Адам қосу» басыңыз.</div></div>'}
-      <div class="note" style="margin-top:14px">Мұнда тек таңдалған күн өзгереді. Бүкіл аптаны бірден қою — жоғарыдағы «Апта».</div>
+      :'<div class="card"><div class="empty"><b>Бұл күнге ешкім қойылмаған</b><span>Бүкіл аптаны бірден қойған оңай:</span></div><button class="btn" onclick="openWeek(weekMon(schDate))">Апталық кестені ашу</button></div>'}
     </div>`;
 }
-/* ================= АПТАЛЫҚ КЕСТЕ: барлық қызметкер × 7 күн =================
-   WKE — әлі сақталмаған өзгерістер: 'дүйсенбі|id|күн' → '09:00' не '' (демалыс). Сақтағанда ғана DB-ға жазылады. */
-let schMode='day', wkMon='', wkBrush='09:00', wkAll=false, WKE={};
+/* ================= АПТАЛЫҚ КЕСТЕ: барлық официант × 7 күн =================
+   Ұяшықты басасың → уақытын басасың → бірден сақталады, келесі күнге өзі ауысады. */
+let schMode='week', wkMon='', wkAll=false, wkSel=null, wkFocus=null, wkUndo=null;
 const WK_TIMES=['09:00','10:00','11:00','12:00','14:00','18:00'];
 const escH=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-function wkN(){ return Object.keys(WKE).length; }
-function schSeg(){ return `<div class="seg2"><button class="${schMode==='day'?'on':''}" onclick="schMode='day';render()">Күн</button><button class="${schMode==='week'?'on':''}" onclick="schMode='week';render()">Апта</button></div>`; }
-function wkOrig(id,i){ const c=schedFor(id,addDays(wkMon,i)); return c?c.start:''; }
-function wkVal(id,i){ const e=WKE[wkMon+'|'+id+'|'+i]; return e===undefined?wkOrig(id,i):e; }
-function wkSet(id,i,v){ const k=wkMon+'|'+id+'|'+i; if(v===wkOrig(id,i)) delete WKE[k]; else WKE[k]=v; }
+function schSeg(){ return `<div class="seg2"><button class="${schMode==='week'?'on':''}" onclick="schMode='week';wkSel=null;render()">Апта</button><button class="${schMode==='day'?'on':''}" onclick="schMode='day';wkSel=null;render()">Бір күн</button></div>`; }
+function wkVal(id,i){ const c=schedFor(id,addDays(wkMon,i)); return c?c.start:''; }
 const wkTxt=v=>v?v.replace(/^0/,''):'·';
-function wkCellCls(id,i){ return (wkVal(id,i)?'f':'')+(WKE[wkMon+'|'+id+'|'+i]!==undefined?' e':''); }
-function wkTap(b){ const id=b.dataset.s,i=+b.dataset.i; wkSet(id,i,wkVal(id,i)===wkBrush?'':wkBrush);
-  b.className=wkCellCls(id,i); b.textContent=wkTxt(wkVal(id,i)); wkBar(); }
-function wkPick(v){ wkBrush=v; vWeek(); }
-function wkGo(n){ const m=addDays(wkMon,7*n); if(m<schMinDate()) return; wkMon=m; vWeek(); }
-function wkBar(){ const n=wkN(), el=document.getElementById('wkBar'); if(!el) return; el.style.display=n?'grid':'none';
-  el.innerHTML=n?`<button class="btn" onclick="wkSave()">Сақтау (${n})</button><button class="btn gh" onclick="if(confirm('Сақталмаған өзгерістерді өшіру керек пе?')){WKE={};vWeek();}">Өшіру</button>`:''; }
+const wkCls=(id,i)=>(wkVal(id,i)?'f':'')+(wkSel&&wkSel.id===id&&wkSel.i===i?' s':'');
+function wkCell(id,i){ return document.querySelector(`#p-sched .wkt button[data-s="${id}"][data-i="${i}"]`); }
+function wkDraw(id,i){ const b=wkCell(id,i); if(b){ b.className=wkCls(id,i); b.textContent=wkTxt(wkVal(id,i)); } }
+function wkTap(b){ wkPickCell(b.dataset.s,+b.dataset.i); }
+function wkPickCell(id,i){ const o=wkSel; wkSel=id?{id,i}:null; if(o) wkDraw(o.id,o.i); if(id) wkDraw(id,i); wkPicker();
+  const b=id&&wkCell(id,i); if(b){ const q=b.getBoundingClientRect(), p=document.getElementById('wkPick').getBoundingClientRect().top; if(q.bottom>p-12) window.scrollBy(0,q.bottom-p+60); else if(q.top<80) window.scrollBy(0,q.top-140); } }
+function wkSetTime(v){ if(!wkSel) return; const {id,i}=wkSel; setDaySched(id,addDays(wkMon,i),v?{start:v}:null); wkUndo=null; save(); wkDraw(id,i);
+  if(i<6) wkPickCell(id,i+1); else { const ids=[...document.querySelectorAll('#p-sched .wkt button[data-i="0"]')].map(b=>b.dataset.s), n=ids[ids.indexOf(id)+1]; wkPickCell(n||null,0); } }
+function wkPicker(){ const p=document.getElementById('wkPick'); if(!p) return; p.style.display=wkSel?'block':'none'; document.getElementById('wkGap').style.height=wkSel?'190px':'0'; if(!wkSel) return;
+  const v=wkVal(wkSel.id,wkSel.i), own=v&&!WK_TIMES.includes(v);
+  p.innerHTML=`<div class="hd"><b><span>${staffName(wkSel.id)}</span><br><span style="color:var(--amb)">${SCHED_DAYFULL[wkSel.i]}</span> <span style="color:var(--amb)">${fmtDM(addDays(wkMon,wkSel.i))}</span></b><button class="btn sm" style="width:auto;min-height:44px" onclick="wkPickCell(null)">Дайын</button></div>
+    <div class="wkbr">${WK_TIMES.map(t=>`<button class="${t===v?'on':''}" onclick="wkSetTime('${t}')">${t}</button>`).join('')}
+      <input type="time" aria-label="Басқа уақыт" class="${own?'on':''}" value="${own?v:''}" onchange="if(this.value)wkSetTime(this.value)">
+      <button class="${v?'':'on'}" onclick="wkSetTime('')">Демалыс</button></div>`; }
+function wkGo(n){ const m=addDays(wkMon,7*n); if(m<schMinDate()) return; wkMon=m; wkSel=null; wkUndo=null; vWeek(); }
+function wkPrevFull(){ for(let n=1;n<=8;n++){ const m=addDays(wkMon,-7*n); if(m<schMinDate()) break; if(weekHas(m)) return m; } return null; }
+function wkSnap(){ wkUndo=JSON.stringify(DB.staff.map(s=>[s.id,s.sched||null])); }
+function wkBack(){ if(!wkUndo) return; for(const [id,sc] of JSON.parse(wkUndo)){ const s=DB.staff.find(x=>x.id===id); if(s) s.sched=sc; } wkUndo=null; wkRecheck(); render(); }
+function wkRecheck(){ const td=todayKey(); for(let i=0;i<7;i++) if(addDays(wkMon,i)<=td) recheckLate(addDays(wkMon,i)); }
 function wkCopyPrev(){
-  const p=addDays(wkMon,-7); let n=0;
-  for(const s of DB.staff) if(s.active!==false) for(let i=0;i<7;i++){ const c=schedFor(s.id,addDays(p,i)); if(c&&!wkVal(s.id,i)){ wkSet(s.id,i,c.start); n++; } }
-  vWeek(); if(!n) alert('Көшіретін ештеңе жоқ.');
+  const p=wkPrevFull(); if(!p) return; const u=[]; let n=0; wkSnap();
+  for(const s of people()) for(let i=0;i<7;i++){ const c=schedFor(s.id,addDays(p,i)); if(c&&!wkVal(s.id,i)){ setDaySched(s.id,addDays(wkMon,i),Object.assign({},c)); n++; } }
+  wkSel=null; render(); if(!n){ wkUndo=null; alert('Көшіретін ештеңе жоқ.'); render(); }
 }
 function vWeek(){
   if(!wkMon) wkMon=weekMon(todayKey());
-  const days=[0,1,2,3,4,5,6], act=DB.staff.filter(s=>s.active!==false).sort((a,b)=>a.name.localeCompare(b.name,'kk'));
-  const used=s=>days.some(i=>wkVal(s.id,i)||wkOrig(s.id,i)||schedFor(s.id,addDays(wkMon,i-7)));
-  const rows=wkAll?act:act.filter(used), rest=act.length-rows.length, custom=!WK_TIMES.includes(wkBrush)&&wkBrush;
+  const days=[0,1,2,3,4,5,6], act=people().sort((a,b)=>isWaiter(b.role)-isWaiter(a.role)||byNm(a,b)), from=addDays(todayKey(),-21);
+  const used=s=>s.id===wkFocus||days.some(i=>wkVal(s.id,i))||[1,2,3].some(n=>days.some(i=>schedFor(s.id,addDays(wkMon,i-7*n))&&isWaiter(s.role)))||(isWaiter(s.role)&&Object.keys(DB.days||{}).some(k=>k>=from&&DB.days[k][s.id]&&DB.days[k][s.id].in));
+  let main=act.filter(used); if(!main.length) main=act.filter(s=>isWaiter(s.role));
+  const rows=wkAll?act:main, rest=act.length-main.length, prev=wkPrevFull(), has=weekHas(wkMon);
+  if(wkSel&&!rows.some(s=>s.id===wkSel.id)) wkSel=null;
   document.getElementById('p-sched').innerHTML=`
     <div class="pad">
       <h2 class="t">Кесте</h2>
@@ -1334,36 +1576,17 @@ function vWeek(){
         <b style="text-align:center;align-self:center;flex:1">${wkLabel(wkMon)}</b>
         <button class="btn gh sm" aria-label="Келесі апта" onclick="wkGo(1)">›</button>
       </div>
-      <button class="btn" style="margin-bottom:8px" onclick="wkImport()">Дайын кестені жүктеу</button>
-      <button class="btn gh" style="margin-bottom:16px" onclick="wkCopyPrev()">Өткен аптаны көшіру</button>
-      <div class="mini"><b>1.</b> Уақытты таңдаңыз. <b>2.</b> Төмендегі ұяшықтарды басыңыз.</div>
-      <div class="wkbr">
-        ${WK_TIMES.map(t=>`<button class="${t===wkBrush?'on':''}" onclick="wkPick('${t}')">${t}</button>`).join('')}
-        <input type="time" aria-label="Басқа уақыт" class="${custom?'on':''}" value="${custom||''}" onchange="if(this.value)wkPick(this.value)">
-        <button class="${wkBrush===''?'on':''}" onclick="wkPick('')">Демалыс</button>
+      ${wkUndo?`<div class="note" style="margin:0 0 12px"><div style="margin-bottom:9px">✓ Кесте қойылды және сақталды. Тексеріп шығыңыз.</div><button class="btn gh sm" onclick="wkBack()">Болдырмау</button></div>`
+       :!has&&prev?`<button class="btn" style="margin-bottom:14px" onclick="wkCopyPrev()">Бұрынғы кестені көшіру <span>(${fmtDM(prev)} – ${fmtDM(addDays(prev,6))})</span></button>`:''}
+      <p class="sub" style="margin:0 0 10px"><b style="color:var(--ink)">Ұяшықты басыңыз → уақытын таңдаңыз.</b> <span>Бірден сақталады.</span></p>
+      <div class="wkt"><span class="h"></span>${days.map(i=>`<span class="h ${addDays(wkMon,i)===todayKey()?'td':''}"><span>${SCHED_DAYS[i]}</span><br>${+addDays(wkMon,i).slice(8)}</span>`).join('')}
+        ${rows.map(s=>`<span class="n">${s.name}</span>`+days.map(i=>`<button data-s="${s.id}" data-i="${i}" class="${wkCls(s.id,i)}" aria-label="${s.name}, ${SCHED_DAYS[i]}" onclick="wkTap(this)">${wkTxt(wkVal(s.id,i))}</button>`).join('')).join('')}
       </div>
-      <div class="wkt"><span class="h"></span>${days.map(i=>`<span class="h ${addDays(wkMon,i)===todayKey()?'td':''}">${SCHED_DAYS[i]}<br>${+addDays(wkMon,i).slice(8)}</span>`).join('')}
-        ${rows.map(s=>`<span class="n">${s.name}</span>`+days.map(i=>`<button data-s="${s.id}" data-i="${i}" class="${wkCellCls(s.id,i)}" aria-label="${s.name}, ${SCHED_DAYS[i]}" onclick="wkTap(this)">${wkTxt(wkVal(s.id,i))}</button>`).join('')).join('')}
-      </div>
-      ${rest||wkAll?`<button class="btn gh" style="margin-top:14px" onclick="wkAll=!wkAll;vWeek()">${wkAll?'Тек кестедегілерді көрсету':'+ Басқа қызметкерлер ('+rest+')'}</button>`:''}
-      <div id="wkBar" class="wksave"></div>
+      ${rest>0?`<button class="btn gh" style="margin-top:14px" onclick="wkAll=!wkAll;vWeek()">${wkAll?'Тек кестедегілерді көрсету':'+ Басқа қызметкерлер ('+rest+')'}</button>`:''}
+      <button class="btn gh" style="margin-top:10px" onclick="wkImport()">Word файлынан жүктеу</button>
+      <div id="wkGap"></div><div id="wkPick" class="wkpick" style="display:none"></div>
     </div>`;
-  wkBar();
-}
-function wkSave(){
-  const per={}; for(const k of Object.keys(WKE)){ const [m,id,i]=k.split('|'); ((per[m]=per[m]||{})[id]=per[m][id]||{})[i]=WKE[k]; }
-  let ppl=new Set();
-  for(const m of Object.keys(per)) for(const id of Object.keys(per[m])){
-    const s=DB.staff.find(x=>x.id===id); if(!s) continue; ppl.add(id);
-    const base=s.sched||{}, w=Object.assign({},base.w||{}), cur=w[m]||base, wk={};
-    for(let j=0;j<7;j++) if(cur[j]&&cur[j].start) wk[j]=Object.assign({},cur[j]);
-    for(const i of Object.keys(per[m][id])){ const v=per[m][id][i]; if(v) wk[i]={start:v}; else delete wk[i]; }
-    w[m]=wk; const old=schMinDate(); Object.keys(w).forEach(x=>{ if(x<old) delete w[x]; });
-    s.sched=Object.assign({},base,{w});
-  }
-  WKE={}; const td=todayKey();
-  for(const m of Object.keys(per)) for(let i=0;i<7;i++) if(addDays(m,i)<=td) recheckLate(addDays(m,i));
-  render(); alert('Сақталды: '+ppl.size+' адам');
+  wkPicker(); if(wkFocus){ const f=wkFocus; wkFocus=null; setTimeout(()=>wkPickCell(f,dayIdxOf(todayKey())*(wkMon===weekMon(todayKey()))),60); }
 }
 /* ---------- дайын кестеден оқу (Word файлы не көшірілген кесте) ---------- */
 const KZ2RU={'ә':'а','і':'и','ң':'н','ғ':'г','ү':'у','ұ':'у','қ':'к','ө':'о','һ':'х','ё':'е'};
@@ -1418,7 +1641,7 @@ function wkImport(){
     <div class="mini" style="text-align:center;margin:14px 0 8px">немесе Word-тан кестені көшіріп, осында қойыңыз</div>
     <textarea id="wkTxt" rows="5" placeholder="Осында қойыңыз" style="width:100%" onpaste="wkPaste(event)"></textarea>
     <button class="btn gh" style="margin-top:10px" onclick="wkRead(document.getElementById('wkTxt').value.split('\\n').map(l=>l.split('\\t')))">Оқу</button>
-    <div class="note" style="margin-top:12px">Кесте бірден сақталмайды: алдымен тексересіз, содан кейін «Сақтау» басасыз.</div>`);
+    <div class="note" style="margin-top:12px">Оқылған кесте осы аптаға қойылады. Қате болса, «Болдырмау» басасыз.</div>`);
 }
 function wkPaste(e){ const h=e.clipboardData&&e.clipboardData.getData('text/html'), r=h&&htmlRows(h); if(r){ e.preventDefault(); wkRead(r); } }
 async function wkFile(inp){ const f=inp.files[0]; inp.value=''; if(!f) return; let r;
@@ -1441,9 +1664,9 @@ function wkApply(m){
   const per={}, dup=[]; let n=0;
   for(const x of wkIn){ const id=m[nrm(x.n)]||findStaff(x.n); if(!id||id==='-') continue; const p=per[id]=per[id]||{};
     if(p[x.d]&&p[x.d]!==x.t) dup.push(staffName(id)+' · '+SCHED_DAYS[x.d]+': '+p[x.d]+' / '+x.t); else if(!p[x.d]) n++; p[x.d]=x.t; }
-  for(const id of Object.keys(per)) for(let i=0;i<7;i++) wkSet(id,i,per[id][i]||'');
-  closeSheet(); vWeek();
-  alert(`Оқылды: ${Object.keys(per).length} адам, ${n} ауысым.\nТексеріп, төмендегі «Сақтау» басыңыз.`+(dup.length?'\n\nБір күнге екі рет жазылған:\n'+dup.join('\n'):''));
+  if(!confirm(`Оқылды: ${Object.keys(per).length} адам, ${n} ауысым.\nОсы кестені қою керек пе?\n${wkLabel(wkMon)}`+(dup.length?'\n\nБір күнге екі рет жазылған:\n'+dup.join('\n'):''))) return;
+  wkSnap(); for(const id of Object.keys(per)) for(let i=0;i<7;i++) setDaySched(id,addDays(wkMon,i),per[id][i]?{start:per[id][i]}:null);
+  closeSheet(); wkSel=null; render();
 }
 function schGo(n){ const k=addDays(schDate,n); if(k<schMinDate()) return; schDate=k; render(); }
 function openDaySched(sid){
@@ -1489,14 +1712,16 @@ function subSheet(title,absent,sub){
   const cur=absent?schedFor(absent,k):null, has=!!(absent&&d[absent]&&d[absent].subBy);
   sheet(`<div class="sh"><div><b>${title}</b><span>${SCHED_DAYS[dayIdxOf(k)]}, ${fmtDM(k)}</span></div>
       <button class="x" onclick="closeSheet()">×</button></div>
+    ${!absent&&!sub?`<label class="f"><span>Қай күні?</span><input type="date" id="sbDay" value="${k}" min="${schMinDate()}" onchange="if(this.value)openSwap(this.value)"></label>`:''}
     ${absent?`<input type="hidden" id="sbAbs" value="${absent}">`:`<label class="f"><span>Кім келмеді?</span><select id="sbAbs" onchange="const c=schedFor(this.value,schDate);document.getElementById('sbSt').value=c?c.start:''">
-      <option value="">— таңдаңыз —</option>${abs.map(x=>`<option value="${x.id}">${x.name} · ${schedFor(x.id,k).start}</option>`).join('')}</select></label>`}
+      <option value="">— таңдаңыз —</option>${abs.length?`<optgroup label="Осы күні кестеде">${abs.map(x=>`<option value="${x.id}">${x.name} · ${schedFor(x.id,k).start}</option>`).join('')}</optgroup>`:''}
+      <optgroup label="Кестеде жоқ">${act.filter(x=>isWaiter(x.role)&&!schedFor(x.id,k)&&!(d[x.id]&&d[x.id].in)&&x.id!==sub).sort(byName).map(x=>`<option value="${x.id}">${x.name}</option>`).join('')}</optgroup></select></label>`}
     ${sub&&!absent?`<input type="hidden" id="sbSub" value="${sub}">`:`<label class="f"><span>Орнына кім келді?</span><select id="sbSub">
       <option value="">— таңдаңыз —</option>
       ${came.length?`<optgroup label="Бүгін келді, кестеде жоқ">${came.map(op).join('')}</optgroup>`:''}
       <optgroup label="Барлығы">${rest.map(op).join('')}</optgroup></select></label>`}
-    <label class="f"><span>Ол сағат нешеге келеді? (келіскен уақыт)</span><input type="time" id="sbSt" value="${cur?cur.start:''}"></label>
-    <div class="mini" style="margin:-4px 0 12px">Кешігуі осы уақыттан бастап есептеледі. Келмеген адам осы күннен алынады, оған кешігу жазылмайды.</div>
+    <label class="f"><span>Сағат нешеге келісті?</span><input type="time" id="sbSt" value="${cur?cur.start:''}"></label>
+    <div class="mini" style="margin:-4px 0 12px">Мысалы, 11:00-ге келіссеңіз, 11:15-ке дейін келсе — кешікпеген. Келмеген адамға кешігу жазылмайды.</div>
     <div class="rowbtns">
       <button class="btn" onclick="saveSub()">Сақтау</button>
       ${has?`<button class="btn gh" style="color:var(--red)" onclick="clearSub('${absent}')">Ауыстыруды болдырмау</button>`:''}
@@ -1508,7 +1733,8 @@ function saveSub(){
   const k=schDate, a=document.getElementById('sbAbs').value, b=document.getElementById('sbSub').value, st=document.getElementById('sbSt').value;
   if(!a){ alert('Кім келмегенін таңдаңыз'); return; }
   if(!b){ alert('Орнына кім келгенін таңдаңыз'); return; }
-  if(!st){ alert('Ауысымның басталу уақытын жазыңыз'); return; }
+  if(a===b){ alert('Келмеген және келген адам бірдей. Екеуі әртүрлі болуы керек.'); return; }
+  if(!st){ alert('Ол сағат нешеге келетінін жазыңыз'); return; }
   /* Қарапайым: келген адамға өз ауысымы қойылады (кешігуі өз уақытымен), келмеген адам сол күннен алынады.
      Бұрынғы ауысымдар сақталады — «Ауыстыруды болдырмау» оларды қайтарады. */
   const r=recOf(k,a), was=r.subBy, cur=schedFor(a,k)||(r.subOrig||null), prevB=was===b?(r.subPrevB||null):schedFor(b,k);
@@ -1539,10 +1765,9 @@ function vSettings(){
   document.getElementById('p-settings').innerHTML = `
     <div class="pad">
       <h2 class="t">Баптаулар</h2>
-      <h3 class="s">Жұмыс кестесі</h3>
-      <button class="btn" style="margin-bottom:12px" onclick="schMode='week';go('sched')">Апталық кесте — бәрі бір бетте</button>
+      <h3 class="s">Әр апта қайталанатын тұрақты кесте</h3>
       <div class="card">
-        <div class="mini" style="margin-bottom:10px">Төменде — бір адамға бөлек қою.</div>
+        <div class="mini" style="margin-bottom:10px">Күнде бір уақытта келетін адамға: аспаз, кассир, еден жуушы. Официанттарға — «Кесте» беті.</div>
         <label class="f"><span>Қызметкер</span>
           <select id="schStaff" onchange="schedSel=this.value;vSettings()">
             <option value="">— таңдаңыз —</option>
@@ -1591,7 +1816,7 @@ function vSettings(){
       <h3 class="s">Ортақ база</h3>
       <div class="card">
         ${cloudOn()?`<div class="rowitem" style="border:none">
-            <div class="main"><b>${AUTH.email||'—'}</b><span id="cloudStateTxt">${({ok:'синхрон.',sync:'жіберілуде',err:'байланыс жоқ',off:'өшірулі'})[CLOUD.state]}</span></div>
+            <div class="main"><b>${AUTH.email||'—'}</b><span id="cloudStateTxt">${({ok:'сақталды',sync:'жіберілуде',err:'байланыс жоқ',off:'өшірулі'})[CLOUD.state]}</span></div>
             <button class="btn gh sm" onclick="logout()">Шығу</button></div>`
           :`<div class="mini">Supabase деректері index.html файлында көрсетілмеген — тек осы құрылғыда сақталады.</div>`}
       </div>
@@ -1600,10 +1825,10 @@ function vSettings(){
       <div class="card">
         <div class="rowbtns">
           <button class="btn gh sm" onclick="exportJson()">Файлға сақтау</button>
-          <button class="btn gh sm" onclick="document.getElementById('impFile').click()">Файлдан жүктеу</button>
+          ${devUnlocked?`<button class="btn gh sm" onclick="document.getElementById('impFile').click()">Файлдан жүктеу</button>`:''}
         </div>
         <input type="file" id="impFile" accept=".json" style="display:none" onchange="importJson(this)">
-        <div style="margin-top:12px"><button class="del" style="color:var(--red);font-size:13px;font-weight:700" onclick="wipeAll()">Барлық деректі жою</button></div>
+        ${devUnlocked?`<div style="margin-top:12px"><button class="del" style="color:var(--red);font-size:13px;font-weight:700" onclick="wipeAll()">Барлық деректі жою</button></div>`:''}
       </div>
     </div>`;
 }
@@ -1770,12 +1995,12 @@ function wipeAll(){
 let sy=0;
 function sheet(html){
   document.getElementById('sheet').innerHTML=html;
-  document.getElementById('ov').classList.add('on');
-  sy=window.scrollY;
+  {const o=document.getElementById('ov'); if(!o.classList.contains('on')) sy=window.scrollY; o.classList.add('on');}
   document.body.style.position='fixed'; document.body.style.top=-sy+'px';
   document.body.style.left='0'; document.body.style.right='0';
 }
 function closeSheet(){
+  CAMDONE=null; camClose();
   document.getElementById('ov').classList.remove('on');
   document.body.style.position=''; document.body.style.top='';
   document.body.style.left=''; document.body.style.right='';
@@ -1783,19 +2008,20 @@ function closeSheet(){
 }
 
 /* ================= СТАРТ ================= */
-function boot2(){ drawNav(); go('staff'); syncBadge(); }
+function boot2(){ drawNav(); go('home'); syncBadge(); }
+setInterval(()=>{ if(tab==='home'&&!document.hidden&&!document.getElementById('ov').classList.contains('on')&&document.getElementById('shellApp').style.display!=='none') autoRender(); },60000);
 load(); loadBase();
 if(cloudOn()){ cloudStart(); if(AUTH.token){ document.getElementById('shellApp').style.display='flex'; boot2(); } }
 else { document.getElementById('shellApp').style.display='flex'; boot2(); }
 /* Автообновление: вышла новая версия — страница сама перезагрузится, но только когда никто ничего не вводит и всё отправлено */
-const APP_VER='2026-12-20.1';
+const APP_VER='2026-12-25.1';
 async function checkVer(){
   try{
-    if(document.hidden||TYPED||wkN()||document.getElementById('ov').classList.contains('on')||!allSent()) return;
+    if(document.hidden||TYPED||wkSel||CAM||document.getElementById('ov').classList.contains('on')||!allSent()) return;
     const r=await fetch('version.json?'+Date.now(),{cache:'no-store'}); if(!r.ok) return;
     const v=(await r.json()).v; if(!v||v===APP_VER) return;
     const was=JSON.parse(sessionStorage.getItem('app_upd')||'null'); if(was&&was.v===v&&Date.now()-was.t<900000) return;
-    if(TYPED||wkN()||document.getElementById('ov').classList.contains('on')||!allSent()) return;
+    if(TYPED||wkSel||CAM||document.getElementById('ov').classList.contains('on')||!allSent()) return;
     sessionStorage.setItem('app_upd',JSON.stringify({v,t:Date.now()}));
     location.replace(location.pathname+'?v='+encodeURIComponent(v));
   }catch(e){}
